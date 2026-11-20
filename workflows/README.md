@@ -116,7 +116,7 @@ bash workflows/boundary.sh configs/cazy.json esm2__l0-ft-ce metrics
                               ├→ tsne    → visualization-tsne
                               └→ umap    → visualization-umap
 Boundary：原始 ID → sample → metrics / tsne / umap
-Centroid：PCA → metrics（含质心）→ visualization / metric-plots
+Centroid：train embedding → 逐序列 L2 → metrics（含全部 family 质心）→ visualization / metric-plots
 Binary：两组 train → 独立联合 PCA → tsne / umap → visualization
 ```
 
@@ -295,13 +295,12 @@ bash workflows/unseen.sh configs/cazy.json esm2__l0-ft-ce metric-plots
 ## Centroid：family 质心结构
 
 ```bash
-bash workflows/centroid.sh configs/cazy.json esm2__l0-ft-ce pca
 bash workflows/centroid.sh configs/cazy.json esm2__l0-ft-ce metrics
 bash workflows/centroid.sh configs/cazy.json esm2__l0-ft-ce visualization
 bash workflows/centroid.sh configs/cazy.json esm2__l0-ft-ce metric-plots
 ```
 
-只需要 train，在 PCA 空间对至少 5 条序列的 family 计算质心。每个 family 必须属于一个 class。此实验不做 t-SNE/UMAP，空间展示是质心距离热图。
+只需要 train，逐序列 L2 归一化原始 embedding 后，对全部非空 family 求均值质心。质心不再归一化，不做 PCA，固定 k 且不按 class 大小截断。每个 family 必须属于一个 class。此实验不做 t-SNE/UMAP，空间展示是质心距离热图。
 
 绘图参照旧 CAZy `metrics/src/knn_purity.py` 和 Peptidase `metrics/src/class_structure.py`：Arial、300 dpi，纯度曲线纵轴固定 0–1，粉色表示 Direct L2 NCA，红色表示 L1-conditioned L2 NCA，图内使用带边框图例。热图使用 `viridis_r`，按既有 class 顺序及 family 名称排列，带顶部/左侧 class 色带、class 分界线和稀疏 family 标签。色带与标签分别布局，避免旧图中的重叠。
 
@@ -317,12 +316,12 @@ bash workflows/centroid.sh configs/cazy.json esm2 all
 
 | 位置（相对 `outputs/<system>/centroid/`） | 内容 |
 | --- | --- |
-| `artifacts/<route>/metrics/centroids.csv` | family_label、class_label、n_sequences、PC1...PCn |
+| `artifacts/<route>/metrics/centroids.csv` | family_label、class_label、n_sequences、E1...En |
 | `tables/<route>/metrics.csv` | metric、k、value |
 | `figures/<route>/centroid_distances.*` | 按 class/family 排序的 Euclidean 距离热图 |
 | `figures/<route>/knn_class_purity.*` | 不同 k 的同 class 邻居比例 |
 
-metric 包括 knn_class_purity、class_silhouette、median_within_class、median_between_class、between_over_within。只有第一个使用 k，其他行 k 为空。默认 k 为 1、3、5、7、9，合格 family 数需大于最大 k。这是质心结构指标，不是已取消的 kNN OOD score。
+metric 包括 knn_class_purity、class_silhouette、median_within_class、median_between_class、between_over_within。只有第一个使用 k，其他行 k 为空。默认 k 为 1、3、5、10、15，总 family 数需大于最大 k。这是质心结构指标，不是已取消的 kNN OOD score。
 
 ## 跨路线汇总
 
@@ -368,7 +367,7 @@ Overview 和 binary 没有指标汇总入口。空数据不一定生成图，应
 | `experiments.unseen.min_family_size` | 2 | 合格 family 的最少序列数 |
 | `experiments.unseen.train_family_count` | 10 | 每类最多选择多少个 train 参照 family |
 | `experiments.unseen.chunk_size` | 256 | family 距离计算分块大小 |
-| `experiments.centroid.min_family_size / ks` | `5 / [1,3,5,7,9]` | family 门槛和质心邻居统计 |
+| `experiments.centroid.ks` | `[1,3,5,10,15]` | 固定质心邻居数；全部 family |
 | `plot.dpi / formats / point_size` | `180 / [png] / 3` | 通用导出设置；overview 和 boundary 使用下面各自的 dpi，格式仍共用 |
 | `plot.overview.dpi / font / top_family_fraction` | `300 / Arial / 0.15` | overview 分辨率、字体及每类高频 family 的种类比例 |
 | `plot.overview.class_order` | 系统配置 | class 绘制及图例顺序 |
@@ -470,7 +469,7 @@ bash workflows/overview.sh configs/cazy_raw_pooling.json esm1b__pool-cls visuali
 
 ## Performance：测试集性能图
 
-此 workflow 从 `data/<system>/performance/reports/*_no_head.md` 导入既有 ESM2 测试结果。它不运行 1-NN、不读取 embedding 或 predictions，也不依赖 PCA。报告中的 1-NN 使用原始 embedding 的 Euclidean 距离且不额外归一化，与 centroid 的 PCA 口径不同。绘图数据仅保留报告已有的百分数精度，不添加置信区间。
+此 workflow 从 `data/<system>/performance/reports/*_no_head.md` 导入既有 ESM2 测试结果。它不运行 1-NN、不读取 embedding 或 predictions，也不依赖 PCA。报告中的 1-NN 使用原始 embedding 的 Euclidean 距离且不额外归一化，与 centroid 的逐序列 L2 原始 embedding 口径不同。绘图数据仅保留报告已有的百分数精度，不添加置信区间。
 
 ```bash
 # 每个系统：解析表格，再生成八张带 legend 的 PNG 主图
@@ -532,3 +531,34 @@ bash workflows/performance.sh configs/peptidase.json all --version review --plot
 输入实体保存在 `outputs/<system>/nae/artifacts/summary/tables/`，包含 `survival_curves.csv.gz`、`survival_stats.csv`、`mean_matrices.csv`、`provenance.json`、原始 panel mapping 和 `source_code/` 快照。复制时校验内容哈希与独立 inode；不创建软链接或硬链接。原始来源路径仅用于溯源，check/render 不访问外部 NAE 目录。manifest 记录导入来源、SHA-256、配置和代码；输出沿用仓库规则，不进入 Git。传输输入请使用 paper 专用导出命令，见 [paper 文档](../paper/README.md#nae-panels)。
 
 仅支持此次输入包的 `nae_v2_attainable_excess`、train、k=50、both_positive 定义。校验覆盖表结构、完整 relation/space 组合、重复记录、单调 survival、端点比例以及各比较内部的共同样本数/ID 哈希；不会重新验证上游逐蛋白计算。
+
+## Centroid 实验归档与复现
+
+[2026-11-19 实验记录](../docs/CENTROID_EXPERIMENTS_2026-11-19.md) 保存历史 22 组结果。
+正式 workflow 仅保留原始 embedding、逐序列 L2、全部 family、固定 k 的方案。
+ESM2 使用 1280d，NCA 使用 256d，均按配置维度校验。
+
+```bash
+bash workflows/centroid.sh configs/cazy.json esm2 all
+bash workflows/centroid.sh configs/cazy.json esm2__l2-frozen-nca all
+bash workflows/centroid.sh configs/cazy.json esm2__l1-ft-ce__l2-frozen-nca all
+.venv/bin/python workflows/centroid_summary.py tables --config configs/cazy.json --routes esm2 esm2__l2-frozen-nca esm2__l1-ft-ce__l2-frozen-nca
+.venv/bin/python workflows/centroid_summary.py plots --config configs/cazy.json
+```
+
+Peptidase 使用 `configs/peptidase.json`。需要额外 k 时用 `centroid.py metrics --ks ...`；
+绘图读取 metrics 的配置。可用 `--version NAME` 隔离产物。
+`purity_by_family.csv` 保存逐 family 明细；`space.json` 记录 L2 原空间计算口径。
+旧 PCA/截断 k 对照是历史实验，不能再通过当前入口运行；旧产物不会自动迁移。
+
+### Centroid 逐点 95% bootstrap 区间
+
+metrics 默认对逐 family purity 做 2,000 次有放回重采样，使用全局 `seed`。
+`experiments.centroid.bootstrap.n_resamples` 控制重复次数。
+`metrics.csv` 的 purity 行新增 `ci_low` / `ci_high`，其他指标留空；
+`bootstrap.json` 保存采样单位、次数、种子、family 数和固定近邻图的口径。
+单路线、跨路线及 compact 绘图默认用带端帽的误差线展示逐点区间。
+将 `plot.centroid.ci_style` 设为 `shaded` 可改为阴影，设为 `errorbar` 恢复误差线。
+切换后只需重跑对应绘图步骤；阴影连接逐点区间，不是同时置信带。
+旧表没有 CI 列时仅画曲线；重跑 metrics、metric-plots 和 summary tables/plots 可更新。
+计算定义及解释限制见 [METHODS](../docs/METHODS.md#centroid-逐点-bootstrap-区间)。

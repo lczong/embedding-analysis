@@ -43,14 +43,16 @@
       "chunk_size": 256
     },
     "centroid": {
-      "min_family_size": 5,
       "ks": [
         1,
         3,
         5,
-        7,
-        9
-      ]
+        10,
+        15
+      ],
+      "bootstrap": {
+        "n_resamples": 2000
+      }
     }
   },
   "plot": {
@@ -108,6 +110,9 @@
       ],
       "legend_in_figure": true,
       "separate_legend": false
+    },
+    "centroid": {
+      "ci_style": "errorbar"
     }
   }
 }

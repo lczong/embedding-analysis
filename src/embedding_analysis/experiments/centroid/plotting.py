@@ -40,7 +40,10 @@ def save(fig, stem, cfg):
 def plot_visualization(path, cfg, destination):
     path = Path(path)
     c = pd.read_csv(artifact_file(path, 'centroids.csv'))
-    pc = [x for x in c if x.startswith('PC')]
+    pc = [x for x in c if x.startswith('E') and x[1:].isdigit()]
+    if not pc:
+        raise ValueError('Centroid heatmaps require native embedding centroids; rerun metrics')
+    space_label = 'L2 embedding'
     preferred = options(cfg).get('class_order', cfg['plot'].get('overview', {}).get('class_order', cfg['classes']))
     present = set(c.class_label)
     classes = [x for x in preferred if x in present] + sorted(present-set(preferred))
@@ -79,12 +82,31 @@ def plot_visualization(path, cfg, destination):
         ax.set_xlabel('Families ordered by class', fontsize=11)
         left.set_ylabel('Families ordered by class', fontsize=11)
         cb = fig.colorbar(image, cax=colorbar)
-        cb.set_label(f'Euclidean distance in PCA-{len(pc)}', fontsize=10)
+        cb.set_label(f'Euclidean distance in {space_label}-{len(pc)}', fontsize=10)
         cb.ax.tick_params(labelsize=9)
         fig.suptitle(f'{label}: pairwise family-centroid distance (N={n} families)', fontsize=13, y=.96)
         fig.legend(handles=[Patch(facecolor=cfg['class_colors'][name], label=name) for name in classes],
                    loc='upper center', bbox_to_anchor=(.5, .925), ncol=len(classes), frameon=False, fontsize=11)
         save(fig, Path(destination)/'figures/centroid_distances', cfg)
+
+
+def draw_purity_intervals(ax, group, color, style="errorbar"):
+    """Draw pointwise intervals as capped bars or a connecting shaded region."""
+    if style not in {"errorbar", "shaded"}:
+        raise ValueError("centroid ci_style must be errorbar or shaded")
+    if not {'ci_low', 'ci_high'} <= set(group.columns):
+        return
+    valid = group.dropna(subset=['ci_low', 'ci_high'])
+    if valid.empty:
+        return
+    low, high = valid.ci_low.to_numpy(), valid.ci_high.to_numpy()
+    if np.any(low > high) or np.any(low < 0) or np.any(high > 1):
+        raise ValueError('Invalid centroid bootstrap intervals')
+    if style == 'shaded':
+        ax.fill_between(valid.k.to_numpy(), low, high, color=color, alpha=.18, linewidth=0)
+    else:
+        ax.errorbar(valid.k, (low + high) / 2, yerr=(high - low) / 2,
+                    fmt='none', ecolor=color, elinewidth=1.2, capsize=3, alpha=.75)
 
 
 def purity_plot(df, cfg, stem):
@@ -95,10 +117,13 @@ def purity_plot(df, cfg, stem):
             group = group.sort_values('k')
             label, color = route_style(route, cfg, index)
             ax.plot(group.k, group.value, marker='o', linewidth=2.2, color=color, label=label)
+            draw_purity_intervals(ax, group, color, options(cfg).get("ci_style", "errorbar"))
         ax.set_xlabel(f'k (# nearest {name} family centroids)', fontsize=12)
         ax.set_ylabel(f'{name} class purity', fontsize=12)
         ax.set_title(f'{name} family-centroid kNN class purity', fontsize=13)
         ax.set_xticks(sorted(df.loc[df.metric == 'knn_class_purity', 'k'].dropna().unique()))
+        if len(df.loc[df.metric == 'knn_class_purity', 'k'].dropna().unique()) > 5:
+            ax.tick_params(axis='x', labelrotation=90, labelsize=9)
         ax.set_ylim(0, 1)
         ax.grid(False)
         ax.legend(fontsize=12, frameon=True, facecolor='white', edgecolor='#CCCCCC')
@@ -121,10 +146,12 @@ def draw_purity_compact(ax, df, cfg):
         ax.plot(group.k, group.value, marker=marker,
                 markersize=7, linewidth=2, color=color, label=label,
                 markeredgecolor='white', markeredgewidth=.6)
+        draw_purity_intervals(ax, group, color, options(cfg).get("ci_style", "errorbar"))
     ax.set_xlabel('Number of nearest family centroids (k)', fontsize=12, labelpad=9)
     ax.set_ylabel('Class purity', fontsize=12, labelpad=9)
     ax.set_xticks(sorted(data.k.dropna().unique()))
-    lower = min(.55, float(data.value.min()) - .03)
+    bound = data.ci_low.min() if 'ci_low' in data and data.ci_low.notna().any() else data.value.min()
+    lower = max(0, min(.55, float(bound) - .03))
     ax.set_ylim(lower, 1.02)
     ax.set_yticks(np.arange(np.ceil(lower * 10) / 10, 1.01, .1))
     ax.tick_params(labelsize=11, direction='out')

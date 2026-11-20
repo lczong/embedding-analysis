@@ -150,3 +150,7 @@ bash workflows/overview.sh configs/cazy_backbones.json esm2-35m__l2-ft-ce pca
 bash workflows/overview.sh configs/cazy_backbones.json esm2-150m__l0-ft-ce visualization-tsne esm2-150m
 bash workflows/binary.sh configs/cazy_backbones.json esm2-35m__l2-ft-ce visualization-umap esm2-35m
 ```
+
+## Centroid 当前口径
+
+Centroid 直接读取原始 train embedding，逐序列 L2 归一化，保留全部 family，使用固定 k=1、3、5、10、15；不依赖 PCA。历史对照与完整数值见 [实验记录](docs/CENTROID_EXPERIMENTS_2026-11-19.md)，运行命令见 [操作手册](workflows/README.md#centroid-实验归档与复现)。
