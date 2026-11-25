@@ -139,12 +139,24 @@ def build_figure(data, cfg, spec, style):
         if kind == 'centroid_purity':
             from ..experiments.centroid.plotting import draw_purity_compact
             selected = selected_purity(data, selection)
+            ci_style = style.get('ci_style', cfg.get('plot', {}).get('centroid', {}).get('ci_style', 'errorbar'))
+            if 'ci_style' in style:
+                if not {'ci_low', 'ci_high'} <= set(selected.columns) or not np.isfinite(selected[['ci_low', 'ci_high']].to_numpy()).all():
+                    raise ValueError('Centroid CI style requires complete bootstrap intervals; rerun centroid metrics and summary')
             effective = merge(cfg, {'plot': {'centroid': {
+                'ci_style': ci_style,
                 'route_labels': style.get('route_labels', {}),
                 'route_colors': style.get('route_colors', {})}}})
             handles = draw_purity_compact(ax, selected, effective)
+            if 'ylim' in style:
+                lower, upper = style['ylim']
+                if not np.isfinite([lower, upper]).all() or lower >= upper:
+                    raise ValueError('Invalid centroid ylim')
+                ax.set_ylim(lower, upper)
+                ax.set_yticks(np.arange(np.ceil(lower * 5) / 5, min(upper, 1) + .001, .2))
             details = {'routes': selection['routes'], 'rows': len(selected),
-                       'ks': sorted(selected.k.unique().tolist()), 'ylim': list(ax.get_ylim())}
+                       'ks': sorted(selected.k.unique().tolist()), 'ylim': list(ax.get_ylim()),
+                       'ci_style': ci_style, 'ci_available': {'ci_low', 'ci_high'} <= set(selected.columns)}
         elif kind == 'boundary_balanced':
             from ..experiments.boundary.plotting import (
                 background, foreground, contour, darken, labels, COLORS, TARGETS, axis_indicator)

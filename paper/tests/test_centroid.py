@@ -37,3 +37,23 @@ class CentroidSelectionTests(unittest.TestCase):
         self.data.loc[0, 'value'] = 1.1
         with self.assertRaisesRegex(ValueError, 'Invalid'):
             selected_purity(self.data, self.selection)
+
+    def test_panel_ci_style_overrides_upstream(self):
+        import matplotlib.pyplot as plt
+        from matplotlib.collections import PolyCollection
+        from embedding_analysis.publication.figures import build_figure
+        self.data['ci_low'] = self.data.value - .05
+        self.data['ci_high'] = self.data.value + .05
+        spec = {'kind': 'centroid_purity', 'source': {'stage': 'tables'}, 'selection': self.selection}
+        style = {'size_inches': [6.4, 4.6], 'axes_rect': [.13, .16, .84, .81], 'ci_style': 'shaded', 'ylim': [0, 1.02]}
+        cfg = {'plot': {'centroid': {'ci_style': 'errorbar'}}}
+        fig, ax, _, details = build_figure(self.data, cfg, spec, style)
+        try:
+            self.assertEqual(details['ci_style'], 'shaded')
+            self.assertEqual(list(ax.get_ylim()), [0, 1.02])
+            self.assertEqual(len(ax.get_yticks()), 6)
+            self.assertEqual(sum(isinstance(c, PolyCollection) for c in ax.collections), 2)
+        finally:
+            plt.close(fig)
+        with self.assertRaisesRegex(ValueError, 'complete bootstrap'):
+            build_figure(self.data.drop(columns=['ci_low', 'ci_high']), cfg, spec, style)
