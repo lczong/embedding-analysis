@@ -133,7 +133,7 @@ l 沿用 Peptidase 配置中的六个组合：`C|M`、`C|N`、`C|S`、`N|S`、`M
 
 配置为 `figures/figure5.json`，输出到 `outputs/paper/figure5/`。
 b、c、h、i 复用 overview 的 t-SNE 坐标，按 class 着色并标注每个 class 中数量排名前 15% 的 family 种类。
-d、j 分别读取 CAZy、Peptidase 的 centroid summary，绘制 compact kNN class purity，比较 ESM2、Direct L2 NCA、L1-conditioned L2 NCA。主图无标题和 panel 字母，三列横排 legend 单独保存；均导出 PNG/PDF/SVG。纵轴下限根据数据留白（最高为 0.55），上限为 1.02。
+d、j 分别读取 CAZy、Peptidase 的 centroid summary，绘制 compact kNN class purity，比较 ESM2、Direct L2 NCA、L1-conditioned L2 NCA。主图无标题和 panel 字母，三列横排 legend 单独保存；均导出 PNG/PDF/SVG。d/j 的 `style.ylim` 统一设为 `[0, 1.02]`，刻度为 0–1、步长 0.2，便于直接比较。
 
 | 子图 | 系统 | route | 右下角文字 |
 | --- | --- | --- | --- |
@@ -147,6 +147,21 @@ d、j 分别读取 CAZy、Peptidase 的 centroid summary，绘制 compact kNN cl
 .venv/bin/python paper/render.py render paper/figures/figure5.json --panel b c
 .venv/bin/python paper/render.py render paper/figures/figure5.json --panel d j
 ```
+
+d/j 固定在面板 `style.ci_style` 中选择 `shaded`，独立于 workflow 的绘图默认值。
+可改为 `errorbar`；显式指定 CI 样式时，输入必须包含完整有限的 `ci_low` / `ci_high`，
+旧 summary 缺失区间会报错，需要重跑 centroid metrics 和 summary tables。
+
+当前方法：原始 train embedding 逐序列 L2 归一化，对全部非空 family 求均值质心。
+不做 PCA，质心不二次归一化；固定 k=1、3、5、10、15，排除自身，不按 class 大小截断。
+ESM2 为 1280d，两种 NCA 为 256d。均值按 family 等权平均。
+
+图注（d/j）：Family-centroid kNN class purity in row-L2-normalized native embedding space.
+All training families are included. Points show mean class purity over families at fixed
+k = 1, 3, 5, 10, and 15, excluding the query centroid itself. Shading connects pointwise
+95% percentile bootstrap intervals from 2,000 resamples of query families (seed 42),
+with embeddings, centroids, and neighbor graphs held fixed. These are not simultaneous
+confidence bands and do not quantify training or neighbor-graph uncertainty.
 
 d/j 的输入为 `outputs/<system>/centroid/artifacts/summary/tables`，需包含上述三个 route 的指标；paper 校验文件摘要、route 和 k 的完整性后重绘，不运行 PCA 或重新计算指标。`paper/export.py` 会自动将这两个 summary 输入加入交接包。
 
