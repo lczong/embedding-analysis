@@ -1,5 +1,10 @@
 # Embedding analysis
 
+实验设计、计算公式、输入要求与复现方法见 [Workflow 实验方法说明](docs/WORKFLOW_METHODS.md)（不含 NAE）。
+
+逐子图的输入、样本量、计算公式、选图规则及英文 Caption / Methods 素材见 [Figure 2–5 绘图与方法说明](paper/FIGURE_METHODS.md)。
+
+
 Workflow 完成后可用 `.venv/bin/python paper/report.py render --system cazy --model esm1b` 生成四页 PDF 拼图（训练空间、Boundary、Multilabel、指标对比），支持其他 base model 和 Peptidase，详见 [PDF 汇总入口](paper/README.md#按-base-model-汇总四页-pdf)。
 
 论文图使用独立的 [paper 入口](paper/README.md)，已覆盖 Figure 2–5 的实验子图、performance、centroid 和 NAE 图。读取已有坐标与指标，按配置导出 PNG/PDF/SVG（NAE 为 PNG/SVG），有图例的子图单独导出 legend。手动示意图与生成子图可进一步拼成整页 PDF。

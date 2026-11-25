@@ -1,5 +1,7 @@
 # 实验分步操作手册
 
+实验设计、指标定义和论文 Methods 素材见 [Workflow 实验方法说明](../docs/WORKFLOW_METHODS.md)（不含 NAE）。
+
 本文对应当前独立实验实现。每个实验自己管理流程、指标和绘图；公共层提供 PCA、t-SNE/UMAP、数据读写及产物校验。空间分析指标使用 PCA 特征计算，不使用二维图坐标；performance 直接读取既有测试集报告，不依赖 PCA。输出按系统、workflow、用途和 route 组织。
 
 ## 准备环境、选择系统和路线
