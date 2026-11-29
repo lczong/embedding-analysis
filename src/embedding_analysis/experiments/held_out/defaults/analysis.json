@@ -1,0 +1,108 @@
+{
+  "seed": 42,
+  "normalization": "row_l2_float32",
+  "parent_M": [
+    1,
+    3,
+    5,
+    10,
+    15,
+    20,
+    50
+  ],
+  "paired_parent_M": 10,
+  "rejection_k": 10,
+  "calibration_target": 0.95,
+  "quantile_method": "higher",
+  "parent_bootstrap_replicates": 50000,
+  "rejection_bootstrap_replicates": 2000,
+  "threads": 4,
+  "query_batch_size": 256,
+  "csv_chunk_size": 2048,
+  "metadata": {
+    "train": "metadata/cazy_train.metadata.tsv",
+    "test": "manifolds/labels/cazy_test.labels.tsv",
+    "held_out": "metadata/cazy_unseen.metadata.tsv"
+  },
+  "models": {
+    "esm2": {
+      "dimension": 1280,
+      "rejection": false,
+      "embeddings": {
+        "train": "embeddings/esm2/cazy_train_esm.embeddings.csv",
+        "held_out": "embeddings/esm2/cazy_unseen_esm.embeddings.csv"
+      }
+    },
+    "direct_nca": {
+      "dimension": 256,
+      "rejection": true,
+      "embeddings": {
+        "train": "embeddings/esm2__l2-frozen-nca/cazy_train.embeddings.csv",
+        "test": "embeddings/esm2__l2-frozen-nca/cazy_test.embeddings.csv",
+        "held_out": "embeddings/esm2__l2-frozen-nca/cazy_unseen.embeddings.csv"
+      }
+    },
+    "l1_conditioned_nca": {
+      "dimension": 256,
+      "rejection": true,
+      "embeddings": {
+        "train": "embeddings/esm2__l1-ft-ce__l2-frozen-nca/cazy_train.embeddings.csv",
+        "test": "embeddings/esm2__l1-ft-ce__l2-frozen-nca/cazy_test.embeddings.csv",
+        "held_out": "embeddings/esm2__l1-ft-ce__l2-frozen-nca/cazy_unseen.embeddings.csv"
+      }
+    }
+  },
+  "comparison": {
+    "baseline": "direct_nca",
+    "conditioned": "l1_conditioned_nca"
+  },
+  "expected_counts": {
+    "train": 92416,
+    "test": 26409,
+    "held_out": 1744,
+    "known_families": 416,
+    "held_out_families": 21,
+    "calibration": 13105,
+    "known_evaluation": 13302,
+    "excluded_nonknown_test": 2
+  },
+  "parent_curve_M": [
+    1,
+    3,
+    5,
+    10,
+    15
+  ],
+  "sensitivity_M": [
+    1,
+    3,
+    5,
+    10,
+    20,
+    50
+  ],
+  "rejection_ks": [
+    1,
+    3,
+    5,
+    10,
+    20,
+    50
+  ],
+  "local": {
+    "reference": "full_train",
+    "family_count": 10,
+    "selection": "mean_distance_to_centroid_nearest_member",
+    "tsne": {
+      "perplexity": 30,
+      "max_iter": 1000,
+      "seed": 42
+    },
+    "mds": {
+      "max_iter": 500,
+      "eps": 1e-06,
+      "seed": 42
+    },
+    "shared_scale": true
+  }
+}

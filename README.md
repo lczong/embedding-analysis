@@ -6,9 +6,9 @@ Workflow 完成后可用 `.venv/bin/python paper/report.py render --system cazy 
 
 测试集 performance 图使用独立的 [performance workflow](workflows/README.md#performance测试集性能图)：`bash workflows/performance.sh configs/cazy.json all`（或 `configs/peptidase.json`）。读取随仓库保存的报告，每个系统生成八张 PNG 主图，legend 保留在图内，支持按图名选择；无需 embedding、PCA 或 GPU，不重新计算预测指标。
 
-各实验独立管理流程、指标和绘图，共享 PCA、降维及数据读写。通过 `configs/cazy.json` / `configs/peptidase.json` 切换系统。第一阶段包括 train-fit PCA、训练空间展示、OOD silhouette、class-level BA、class 内 unseen family 质量，以及 family centroid 结构分析。
+各实验独立管理流程、指标和绘图，共享 PCA、降维及数据读写。通过 `configs/cazy.json` / `configs/peptidase.json` 切换系统。包括 train-fit PCA、训练空间展示、OOD silhouette、class-level BA、family centroid 结构分析，以及独立原生空间的 held-out family evaluation。
 
-不包含 kNN OOD score、Leiden、HDBSCAN 或 bridge score。BA 只按 class 计算。
+Boundary 不包含旧版 kNN OOD score；held-out 使用完整 train 的精确蛋白 kNN 做独立 test 校准的 family rejection。不包含 Leiden、HDBSCAN 或 bridge score。BA 只按 class 计算。
 
 - [未纳入的功能和两套系统的差异](docs/DEFERRED.md)
 - [计算定义及与旧版的差异](docs/METHODS.md)
@@ -76,11 +76,11 @@ python3.10 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-核心依赖不包含 FAISS、scanpy、Leiden、HDBSCAN、Biopython 或 Plotly。
+held-out 使用 FAISS CPU 和 adjustText，已列入 requirements.txt；不依赖 scanpy、Leiden、HDBSCAN、Biopython 或 Plotly。
 
 ## CAZy 其他 base model
 
-`configs/cazy_backbones.json` 配置 ESM-1b 650M（1280 维）、ESM2 150M（640 维）、ESM2 35M（480 维）的 L0/L1/L2 FT-CE，共九条路线。训练层级及分析参数与原 CAZy 配置一致，复用本项目 CAZy metadata、配色和 PCA100 设置。每条路线包含 train、multi、unseen、ood、shuffled、idr、non_target_train，支持全部六个实验。
+`configs/cazy_backbones.json` 配置 ESM-1b 650M（1280 维）、ESM2 150M（640 维）、ESM2 35M（480 维）的 L0/L1/L2 FT-CE，共九条路线。训练层级及分析参数与原 CAZy 配置一致，复用本项目 CAZy metadata、配色和 PCA100 设置。每条路线包含 train、multi、unseen、ood、shuffled、idr、non_target_train，支持 overview、binary（具备所需输入时）、boundary、multilabel 和 centroid；held-out 的三模型比较使用单独配置。
 
 输入位于 `data/cazy/embeddings/<route>/`，是指向下列目录内具体导出批次的目录软链接：
 
@@ -111,3 +111,15 @@ bash workflows/overview.sh configs/cazy_backbones.json esm2-35m__l2-ft-ce pca
 bash workflows/overview.sh configs/cazy_backbones.json esm2-150m__l0-ft-ce visualization-tsne esm2-150m
 bash workflows/binary.sh configs/cazy_backbones.json esm2-35m__l2-ft-ce visualization-umap esm2-35m
 ```
+
+## Held-out family evaluation
+
+`held-out` 替代原 unseen workflow。按三个模型联合运行，保持原生 float32 L2 空间的 parent support、独立 test 校准的 rejection、配对 bootstrap、k/M sensitivity 和局部 t-SNE/MDS；不依赖共享 PCA。
+
+```bash
+bash workflows/held-out.sh configs/cazy_held_out.json all
+```
+
+也可分别执行 `metrics`、`metric-plots`、`local`、`local-plots`、`gallery`，第三个 shell 参数为可选 VERSION。结果在 `outputs/cazy/held-out/`，主图集为 [index.html](outputs/cazy/held-out/index.html)，另有 sensitivity 和局部图页面。默认共 62 张 PNG，保持原图字体、尺寸、配色和图内 legend。计算和绘图分离，绘图不读取 embedding；不接入 paper。
+
+输入来自本项目 `data/cazy/`，包括两个 NCA 模型的独立 test embedding 和 `cazy_test.labels.tsv`。克隆仓库后需另行提供 embedding；输入来源及完整 SHA256 见 [held_out_SOURCE.json](data/cazy/held_out_SOURCE.json)。当前仅配置原 CAZy 三模型，Peptidase/其他 backbone 不自动适用。详细操作见 [held-out 手册](docs/HELD_OUT.md)，统计定义见 [Methods](docs/HELD_OUT_METHODS.md)。

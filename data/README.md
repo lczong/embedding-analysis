@@ -22,3 +22,9 @@
 数据复制自 `/Users/lczong/Projects/01PER/Performance`，两个 `SOURCE.json` 记录源仓库提交、相对文件名、文件大小和完整 SHA-256。副本逐文件校验一致，未使用软链接。报告保持原文，其中 `provenance.json` 链接和 `src/evaluation/test_performance_report.py` 重算命令引用的文件不在源目录中；本次未迁移这些缺失文件，不能在本仓库直接执行该旧命令。旧报告内 CSV 链接的文件现位于相邻的 `predictions/` 目录。
 
 报告数值已四舍五入到百分数小数点后两位；workflow 复用这些数值，不声称从预测重新计算得到更高精度。新增报告时更改系统配置的 `performance.report`，运行 `tables` 后再运行 `plots`；当前方法定义限于 ESM2 及其训练路线。
+
+## Held-out 输入
+
+`configs/cazy_held_out.json` 只使用 ESM2、Direct NCA、L1-conditioned NCA 三模型的 train/unseen，以及两个 NCA 模型各自的 `cazy_test.embeddings.csv`。新增 `cazy/metadata/cazy_test.labels.tsv` 随 Git 跟踪。`unseen` 文件名和数据角色保留，在 held-out 实验内部映射为 `held_out`。
+
+来源、源仓库提交和每个输入的完整 SHA256 记录于 [cazy/held_out_SOURCE.json](cazy/held_out_SOURCE.json)。11 个输入合计 3,203,787,820 字节，当前 worktree 采用独立副本（可用时 APFS 写时复制），均已与原流程 input manifest 校验一致。原始输入目录和主工作区输入未修改。运行只读本项目 data；迁移机器时另行复制 8 份 embedding，metadata 随仓库提供。

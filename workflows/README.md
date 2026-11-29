@@ -1,6 +1,6 @@
 # 实验分步操作手册
 
-本文对应当前独立实验实现。每个实验自己管理流程、指标和绘图；公共层提供 PCA、t-SNE/UMAP、数据读写及产物校验。空间分析指标使用 PCA 特征计算，不使用二维图坐标；performance 直接读取既有测试集报告，不依赖 PCA。输出按系统、workflow、用途和 route 组织。
+本文对应当前独立实验实现。每个实验自己管理流程、指标和绘图；公共层提供 PCA、t-SNE/UMAP、数据读写及产物校验。overview/boundary/multilabel/centroid 使用共享 PCA；held-out 使用归一化原生 embedding，performance 直接读取既有测试集报告。指标不使用二维图坐标。输出按系统、workflow、用途和 route 组织。
 
 ## 准备环境、选择系统和路线
 
@@ -27,12 +27,12 @@ cd /Users/lczong/Projects/01PER/OOD2/embedding_analysis
 
 | route | CAZy | Peptidase |
 | --- | --- | --- |
-| `esm2` | 五个主实验 | 只有 train；仅 overview、centroid |
-| `esm2__l0-ft-ce` | 五个主实验 | 五个主实验 |
-| `esm2__l1-ft-ce` | 五个主实验 | 五个主实验 |
-| `esm2__l2-frozen-nca` | 五个主实验 | 五个主实验 |
-| `esm2__l1-ft-ce__l2-frozen-nca` | 五个主实验 | 只有 train；仅 overview、centroid |
-| `esm2__l2-ft-ce` | 五个主实验 | 五个主实验 |
+| `esm2` | overview、boundary、multilabel、centroid | 只有 train；仅 overview、centroid |
+| `esm2__l0-ft-ce` | overview、boundary、multilabel、centroid | overview、boundary、multilabel、centroid |
+| `esm2__l1-ft-ce` | overview、boundary、multilabel、centroid | overview、boundary、multilabel、centroid |
+| `esm2__l2-frozen-nca` | overview、boundary、multilabel、centroid | overview、boundary、multilabel、centroid |
+| `esm2__l1-ft-ce__l2-frozen-nca` | overview、boundary、multilabel、centroid | 只有 train；仅 overview、centroid |
+| `esm2__l2-ft-ce` | overview、boundary、multilabel、centroid | overview、boundary、multilabel、centroid |
 
 route 从 `esm2` 起，训练阶段用 `__` 连接；`l0/l1/l2` 为二分类、大类、family，`ft/frozen` 为微调 backbone / 冻结上游表示，`ce/nca` 为训练损失。两个系统的 l1 都直接从 ESM2 训练。Peptidase 的 l0 是二分类微调结果，不是原始 ESM2。
 
@@ -62,7 +62,7 @@ outputs/
 │   │   └── artifacts/_shared/sample/
 │   ├── binary/
 │   ├── multilabel/
-│   ├── unseen/
+│   ├── held-out/
 │   └── centroid/
 └── peptidase/
     └── 同样的布局，按实际产物创建
@@ -89,7 +89,7 @@ bash workflows/boundary.sh configs/cazy.json esm2__l0-ft-ce metrics
 
 参数是 `CONFIG ROUTE STEP [VERSION]`。第四个参数是可选版本名称，不是路径。系统名称从配置中的 `system` 读取，不根据配置文件名猜测。
 
-可用入口为 `overview.sh`、`boundary.sh`、`binary.sh`、`multilabel.sh`、`unseen.sh`、`centroid.sh`。不指定步骤时显示帮助。一次只执行一个步骤；显式指定 `all` 才执行该实验的全部步骤，空间实验会包括 t-SNE、UMAP 及两种图。
+按 route 运行的入口为 `overview.sh`、`boundary.sh`、`binary.sh`、`multilabel.sh`、`centroid.sh`。不指定步骤时显示帮助。一次只执行一个步骤；显式指定 `all` 才执行该实验的全部步骤，空间实验会包括 t-SNE、UMAP 及两种图。
 
 ### Python 入口
 
@@ -248,49 +248,22 @@ CAZy 的 `plot.multilabel.combinations` 是空间单组合图和 BA summary 共�
 
 只绘制 summary 输入中实际存在的路线；空组不出图。未配置分组的系统生成 `ba_all.*`。重新运行 summary `plots` 会替换旧的单张 `ba.*`。各路线 BA 的 KDE 总览仍是 `figures/<route>/ba.*`，15 张达标单组合图放入 `ba_combos/` 子目录，与仅显示九组的 summary 筛选相互独立。
 
-## Unseen：未见 family 分析
+## Held-out：未见 family 的原生空间评估
 
 ```bash
-bash workflows/unseen.sh configs/cazy.json esm2__l0-ft-ce pca
-bash workflows/unseen.sh configs/cazy.json esm2__l0-ft-ce metrics
-bash workflows/unseen.sh configs/cazy.json esm2__l0-ft-ce tsne
-bash workflows/unseen.sh configs/cazy.json esm2__l0-ft-ce visualization-tsne
-bash workflows/unseen.sh configs/cazy.json esm2__l0-ft-ce metric-plots
+bash workflows/held-out.sh configs/cazy_held_out.json metrics
+bash workflows/held-out.sh configs/cazy_held_out.json metric-plots
+bash workflows/held-out.sh configs/cazy_held_out.json local
+bash workflows/held-out.sh configs/cazy_held_out.json local-plots
 ```
 
-需要 train 和 unseen。每个 class 内保留至少 2 条序列的 family，从合格 train family 中确定性选择至多 10 个参照，与 unseen 联合计算指标。空间图的背景使用该 class 全部 train，并不局限于抽样参照；指标与降维各自准备输入，跳过 class 清单可能不同。
+此入口接受 `CONFIG STEP [VERSION]`，不接受单 route。三个模型的 parent support、两个 NCA 模型的 rejection 和配对 bootstrap 在同一比较组中计算；无 PCA/sample/UMAP 步骤。局部坐标可以独立计算，局部绘图同时依赖 statistics 和 local 两阶段。`all` 按上述顺序运行，`gallery` 单独更新三个图集页面。
 
-| 位置（相对 `outputs/<system>/unseen/`） | 内容 |
-| --- | --- |
-| `tables/<route>/families.csv` | unseen 的逐家族指标，附 class_label |
-| `tables/<route>/global.csv` | class 级联合/参照上下文的整体指标 |
-| `tables/<route>/<class>/joint_families.csv` | 联合空间全部 train/unseen family 指标 |
-| `tables/<route>/<class>/train_sample_families.csv` | 单独的 train 参照指标，至少两个 family 时生成 |
-| `artifacts/<route>/metrics/reference_families.json` | 实际参照列表和样本数 |
-| `artifacts/<route>/metrics/skipped_classes.json` | 指标跳过原因 |
-| `artifacts/<route>/tsne/<class>/coordinates.csv` | class 内独立二维坐标 |
-| `artifacts/<route>/tsne/skipped_visualization_classes.json` | 降维跳过原因 |
-| `figures/<route>/<class>/tsne_families.*` | 灰色 train 背景上的 unseen family 图 |
-| `figures/<route>/silhouette_mean.*`、`dunn_cosine.*`、`legacy_pairwise_dbi.*` | family 指标分布 |
+输出为 `outputs/cazy/held-out/`（指定版本时位于 `outputs/cazy/_versions/<version>/held-out/`）。图片在 `figures/`，统计表在 `tables/`，分数、坐标、配置、输入/结果哈希和缓存在 `artifacts/`。图集为 workflow 根目录的 `index.html`、`index_sensitivity.html`、`index_local.html`；系统 RESULTS 索引链接主图集。
 
-### 表字段
+默认完整 train=92,416、known families=416、held-out=1,744（21 families）；独立 test 拆成 calibration=13,105、known evaluation=13,302，排除 2 条非 known-family test。保留原 float32 L2、FAISS 第 k 距离、higher 分位数、配对 bootstrap 和 sklearn t-SNE/MDS。当前支持 CAZy 原三模型。原 unseen 的聚类质量指标及 summary 入口已移除；`unseen` 输入角色保留并映射为 `held_out`。
 
-逐 family 表主要字段：
-
-| 字段 | 含义 |
-| --- | --- |
-| `family_label`、`n_sequences` | 家族及其样本数 |
-| `silhouette_mean` | family 内样本的平均 cosine silhouette |
-| `dunn_cosine` | 本 family 最小跨 family 距离 / 最大内部距离，使用 cosine |
-| `legacy_pairwise_dbi` | 使用 family 内平均两两 Euclidean 距离作 scatter 的历史 per-family DBI 定义 |
-| `ch_between`、`ch_within` | family 对类间/类内平方和的贡献 |
-| `ch_per_family` | family 层级的 CH 分量比值，不是标准全局 CH |
-| `intra_mean_euclidean` | family 内平均两两 Euclidean 距离 |
-| `nearest_centroid_euclidean` | 到最近其他 family 质心的 Euclidean 距离 |
-
-`global.csv` 另包含 `class_label`、`context`、`n_sequences`、`n_families`、`silhouette_cosine`、`dunn_cosine`、`davies_bouldin_euclidean`、`calinski_harabasz_euclidean`。
-
-`context=joint_unseen_and_sampled_train` 表示联合空间；`sampled_train_only` 表示单独的 train 参照空间。不能把前者当成 unseen-only 结果。`legacy_pairwise_dbi` 也不能与标准全局 `davies_bouldin_euclidean` 混用。退化距离可能产生 NaN，详见[计算约定](../docs/METHODS.md#unseen-family)。
+详细参数、62 张图清单、缓存和重跑方法见 [held-out 手册](../docs/HELD_OUT.md)，计算定义见 [held-out Methods](../docs/HELD_OUT_METHODS.md)。
 
 ## Centroid：family 质心结构
 
@@ -326,7 +299,7 @@ metric 包括 knn_class_purity、class_silhouette、median_within_class、median
 
 ## 跨路线汇总
 
-四个实验各有自己的 summary 入口。先完成要比较的各路线 `metrics`，再运行：
+Boundary、Multilabel、Centroid 各有自己的 summary 入口。先完成要比较的各路线 `metrics`，再运行：
 
 ```bash
 .venv/bin/python workflows/boundary_summary.py tables --config configs/cazy.json   --routes esm2__l0-ft-ce esm2__l1-ft-ce esm2__l2-ft-ce
@@ -341,10 +314,9 @@ metric 包括 knn_class_purity、class_silhouette、median_within_class、median
 | --- | --- | --- |
 | Boundary | 带 route 的 summary.csv 与逐样本 samples.csv | silhouette.*；按路线分组的三类 target 箱线图 |
 | Multilabel | 带 route 的 summary.csv 与逐样本 samples.csv | ba_ftce.*、ba_frozen_nca.*（CAZy）；双 class 组合的逐样本 BA 分组 violin |
-| Unseen | 带 route 的 family 指标 summary.csv | silhouette.*；各 class 的 family silhouette 均值，family 等权 |
 | Centroid | 带 route 的 metrics 长表 summary.csv | knn_class_purity.*；不同 k 的纯度 |
 
-Overview 和 binary 没有指标汇总入口。空数据不一定生成图，应查看表头、行数和跳过记录。
+Overview 和 binary 没有指标汇总入口。Held-out 在同一个 metrics 步骤内完成多模型配对汇总，不使用单 route summary。空数据不一定生成图，应查看表头、行数和跳过记录。
 
 ## 配置参数
 
@@ -364,10 +336,6 @@ Overview 和 binary 没有指标汇总入口。空数据不一定生成图，应
 | `experiments.boundary.distance / chunk_size` | `euclidean / 512` | silhouette 距离及分块大小 |
 | `experiments.multilabel.label_level` | `class` | 只支持 class BA |
 | `experiments.multilabel.min_combination_size` | 5 | BA 分布图的组合大小门槛 |
-| `experiments.unseen.n_pcs` | 100 | 取前多少 PC，不能超过已保存的 PCA 维数 |
-| `experiments.unseen.min_family_size` | 2 | 合格 family 的最少序列数 |
-| `experiments.unseen.train_family_count` | 10 | 每类最多选择多少个 train 参照 family |
-| `experiments.unseen.chunk_size` | 256 | family 距离计算分块大小 |
 | `experiments.centroid.min_family_size / ks` | `5 / [1,3,5,7,9]` | family 门槛和质心邻居统计 |
 | `plot.dpi / formats / point_size` | `180 / [png] / 3` | 通用导出设置；overview 和 boundary 使用下面各自的 dpi，格式仍共用 |
 | `plot.overview.dpi / font / top_family_fraction` | `300 / Arial / 0.15` | overview 分辨率、字体及每类高频 family 的种类比例 |
@@ -427,19 +395,19 @@ bash workflows/boundary.sh configs/cazy.json esm2__l0-ft-ce all trial_v2
 | This step is already running | 等当前执行结束，避免并发写同一步 |
 | PCA artifacts lack ... | 该路线缺少实验所需角色；检查配置可用范围 |
 | Route has no non_target_train embedding | binary 没有对应训练输入，不能用 test 代替 |
-| PCA 维数超过矩阵形状 | 样本或维度不足；调整 n_components，并检查 unseen n_pcs |
-| perplexity / neighbors 过大 | 调低降维参数；unseen 按 class 检查样本数 |
+| PCA 维数超过矩阵形状 | 样本或维度不足；调整 n_components |
+| perplexity / neighbors 过大 | 调低降维参数；held-out 沿用局部样本数限制 |
 | Need >... families | centroid 合格 family 太少；检查数据或合理调整最大 k |
 
 ## 代码归属与样式来源
 
-各实验的 `workflow.py`、`compute.py`、`metrics.py`（如有）、`plotting.py`、`summary.py`（如有）只管理本实验。`runtime.py` 与 `output.py` 负责公共路径、校验、发布和索引，不派发实验计算。PCA 与二维降维仍共享 `prepared.py` / `reduction.py`。
+各实验的 `workflow.py`、`compute.py`、`metrics.py`（如有）、`plotting.py`、`summary.py`（如有）只管理本实验。`runtime.py` 与 `output.py` 负责公共路径、校验、发布和索引，不派发实验计算。PCA 实验的二维降维共享 `prepared.py` / `reduction.py`；held-out 保留独立的原生空间算法、sklearn t-SNE/MDS 和多模型产物管理。
 
 Overview 样式来自原 `normpca100/train_plot/src/plot_class.py` 和 `plot_class_label_family.py`；binary 来自 `plot_binary.py`；Boundary 来自 `exp1/src/plot_tsne_labels.py`、`plot_per_ood_panels.py` 及 `silhouette_balanced/src/plot_silhouette_balanced_box.py`。实现都在本项目内部，不运行或导入原目录代码。
 
 ## 图例位置
 
-所有类别图例放在图外上方、与绘图区左边缘对齐；有标题时图例位于标题上方。根据渲染后的文字宽度安排分列，单条过长时换行，不扩展图片宽度。图例字号默认 14，无边框。Overview 图例包含 class 名称和数量，随主图保存，不再输出独立 legend 文件。Multilabel/Unseen 类别较多时完整保留图例，不再因为超过 25 类而隐藏。Boundary 分面仍使用类别标题；不需要类别图例的单曲线/箱线图维持轴标签，Centroid 热图的 colorbar 仍放右侧。
+PCA 实验的类别图例放在图外上方、与绘图区左边缘对齐；有标题时图例位于标题上方。根据渲染后的文字宽度安排分列，单条过长时换行，不扩展图片宽度。图例字号默认 14，无边框。Overview 图例包含 class 名称和数量，随主图保存，不再输出独立 legend 文件。Multilabel 类别较多时完整保留图例，不再因为超过 25 类而隐藏。Boundary 分面仍使用类别标题；不需要类别图例的单曲线/箱线图维持轴标签，Centroid 热图的 colorbar 仍放右侧。Held-out 保留原包各类图独立的图例位置和字号，图例集成在主图中。
 
 ## Peptidase 当前运行范围
 

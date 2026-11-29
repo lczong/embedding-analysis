@@ -35,13 +35,6 @@
       "method": "umap",
       "min_combination_size": 5
     },
-    "unseen": {
-      "n_pcs": 100,
-      "min_family_size": 2,
-      "train_family_count": 10,
-      "method": "tsne",
-      "chunk_size": 256
-    },
     "centroid": {
       "min_family_size": 5,
       "ks": [
