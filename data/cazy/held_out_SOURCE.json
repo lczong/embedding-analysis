@@ -1,0 +1,84 @@
+{
+  "source_repository": "/Users/lczong/Projects/01PER/OOD2/normpca100/held-out/heldout_family_evaluation",
+  "source_commit": "2762132e7124c4787aad162d135769d71b5036c6",
+  "files": [
+    {
+      "path": "data/cazy/metadata/cazy_train.metadata.tsv",
+      "source": "/Users/lczong/Projects/01PER/OOD2/normpca100/metadata/cazy_train.metadata.tsv",
+      "copied_from": "/Users/lczong/Projects/01PER/OOD2/embedding_analysis/data/cazy/metadata/cazy_train.metadata.tsv",
+      "bytes": 2562492,
+      "sha256": "d74b462b66f0332e107114aedb7884b64c84c2c4574aa8c8834729bb20ab3296"
+    },
+    {
+      "path": "data/cazy/metadata/cazy_test.labels.tsv",
+      "source": "/Users/lczong/Projects/01PER/OOD2/normpca100/manifolds/labels/cazy_test.labels.tsv",
+      "copied_from": "/Users/lczong/Projects/01PER/OOD2/normpca100/manifolds/labels/cazy_test.labels.tsv",
+      "bytes": 625327,
+      "sha256": "3c23b7450dcce266ae42d97bfe193faaf9fe3ab050f38078df37ac5058e41102"
+    },
+    {
+      "path": "data/cazy/metadata/cazy_unseen.metadata.tsv",
+      "source": "/Users/lczong/Projects/01PER/OOD2/normpca100/metadata/cazy_unseen.metadata.tsv",
+      "copied_from": "/Users/lczong/Projects/01PER/OOD2/embedding_analysis/data/cazy/metadata/cazy_unseen.metadata.tsv",
+      "bytes": 49504,
+      "sha256": "7a0d350b7b1fb38090458cb9911ae11289fc6e3b90db4cdfb9f31e7611646dda"
+    },
+    {
+      "path": "data/cazy/embeddings/esm2/cazy_train_esm.embeddings.csv",
+      "source": "/Users/lczong/Projects/01PER/OOD2/normpca100/embeddings/esm2/cazy_train_esm.embeddings.csv",
+      "copied_from": "/Users/lczong/Projects/01PER/OOD2/embedding_analysis/data/cazy/embeddings/esm2/cazy_train_esm.embeddings.csv",
+      "bytes": 2440764222,
+      "sha256": "2b45ae05520fa6a60960801f5179c0e1a27cfd457032abd52308a2603239d4c1"
+    },
+    {
+      "path": "data/cazy/embeddings/esm2/cazy_unseen_esm.embeddings.csv",
+      "source": "/Users/lczong/Projects/01PER/OOD2/normpca100/embeddings/esm2/cazy_unseen_esm.embeddings.csv",
+      "copied_from": "/Users/lczong/Projects/01PER/OOD2/embedding_analysis/data/cazy/embeddings/esm2/cazy_unseen_esm.embeddings.csv",
+      "bytes": 46075537,
+      "sha256": "09130885d348d942616b46567b5e0b06d07669b6f869de0364bdb9a0e6c284c4"
+    },
+    {
+      "path": "data/cazy/embeddings/esm2__l2-frozen-nca/cazy_train.embeddings.csv",
+      "source": "/Users/lczong/Projects/01PER/OOD2/normpca100/embeddings/esm2__l2-frozen-nca/cazy_train.embeddings.csv",
+      "copied_from": "/Users/lczong/Projects/01PER/OOD2/embedding_analysis/data/cazy/embeddings/esm2__l2-frozen-nca/cazy_train.embeddings.csv",
+      "bytes": 273879019,
+      "sha256": "9eeeb134049589e4f2e56192836226d60872bc61ffa18c83cb8f192e97a0e234"
+    },
+    {
+      "path": "data/cazy/embeddings/esm2__l2-frozen-nca/cazy_test.embeddings.csv",
+      "source": "/Users/lczong/Projects/01PER/OOD2/normpca100/embeddings/esm2__l2-frozen-nca/cazy_test.embeddings.csv",
+      "copied_from": "/Users/lczong/Projects/01PER/OOD2/normpca100/embeddings/esm2__l2-frozen-nca/cazy_test.embeddings.csv",
+      "bytes": 78270109,
+      "sha256": "b8cd25f6661bf84be87dd48a02d234b712d4e88838dacf6eb646849a617d7953"
+    },
+    {
+      "path": "data/cazy/embeddings/esm2__l2-frozen-nca/cazy_unseen.embeddings.csv",
+      "source": "/Users/lczong/Projects/01PER/OOD2/normpca100/embeddings/esm2__l2-frozen-nca/cazy_unseen.embeddings.csv",
+      "copied_from": "/Users/lczong/Projects/01PER/OOD2/embedding_analysis/data/cazy/embeddings/esm2__l2-frozen-nca/cazy_unseen.embeddings.csv",
+      "bytes": 5170538,
+      "sha256": "03c1295434874e142ee472339a3b04af2349276299997f63ebc88fdc277836f1"
+    },
+    {
+      "path": "data/cazy/embeddings/esm2__l1-ft-ce__l2-frozen-nca/cazy_train.embeddings.csv",
+      "source": "/Users/lczong/Projects/01PER/OOD2/normpca100/embeddings/esm2__l1-ft-ce__l2-frozen-nca/cazy_train.embeddings.csv",
+      "copied_from": "/Users/lczong/Projects/01PER/OOD2/embedding_analysis/data/cazy/embeddings/esm2__l1-ft-ce__l2-frozen-nca/cazy_train.embeddings.csv",
+      "bytes": 273165621,
+      "sha256": "b65c849cc23b33371f9b8227c1306e00a387fadba24d6c9e0bbb6e5beabe5404"
+    },
+    {
+      "path": "data/cazy/embeddings/esm2__l1-ft-ce__l2-frozen-nca/cazy_test.embeddings.csv",
+      "source": "/Users/lczong/Projects/01PER/OOD2/normpca100/embeddings/esm2__l1-ft-ce__l2-frozen-nca/cazy_test.embeddings.csv",
+      "copied_from": "/Users/lczong/Projects/01PER/OOD2/normpca100/embeddings/esm2__l1-ft-ce__l2-frozen-nca/cazy_test.embeddings.csv",
+      "bytes": 78066641,
+      "sha256": "81313e6dea045e61d0553b041646ee5be207eaec23d1f42f4bbf82c9b0c3c633"
+    },
+    {
+      "path": "data/cazy/embeddings/esm2__l1-ft-ce__l2-frozen-nca/cazy_unseen.embeddings.csv",
+      "source": "/Users/lczong/Projects/01PER/OOD2/normpca100/embeddings/esm2__l1-ft-ce__l2-frozen-nca/cazy_unseen.embeddings.csv",
+      "copied_from": "/Users/lczong/Projects/01PER/OOD2/embedding_analysis/data/cazy/embeddings/esm2__l1-ft-ce__l2-frozen-nca/cazy_unseen.embeddings.csv",
+      "bytes": 5158810,
+      "sha256": "243b11b8b25302dcd2589af4936c4ded30f5bf6ebff2a17cdec8b566c0a1d060"
+    }
+  ],
+  "method": "Independent copies; APFS clone when available; all destination SHA256 values checked against source input manifest"
+}

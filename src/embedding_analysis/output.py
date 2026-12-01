@@ -36,14 +36,29 @@ def _indexes(root):
     """Generated only from published figures/tables, never creates empty workflows."""
     workflows=[]
     for workflow in sorted(root.iterdir()):
-        if not workflow.is_dir() or workflow.name.startswith('_'):continue
+        if not workflow.is_dir() or workflow.name.startswith('_') or workflow.name == 'unseen':continue
         figures=sorted(p for p in (workflow/'figures').rglob('*') if p.suffix.lower() in ['.png','.pdf','.svg']) if (workflow/'figures').exists() else []
         tables=sorted((workflow/'tables').rglob('*.csv')) if (workflow/'tables').exists() else []
+        if workflow.name == 'held-out':
+            from .experiments.held_out.gallery import published_figures
+            from .experiments.held_out.results import Results
+            figures = [workflow/'figures'/p for p in sorted(published_figures(workflow))]
+            tables = []
+            for stage in ['statistics', 'local']:
+                status = workflow/'artifacts/audit'/('status.json' if stage == 'statistics' else 'local_status.json')
+                if not status.exists():continue
+                try:
+                    results = Results(workflow, stage)
+                    current = [results.path(p) for p in sorted(results.hashes) if p.startswith('tables/')]
+                except (ValueError, OSError, KeyError):
+                    continue
+                tables.extend(current)
         if not figures and not tables:continue
         workflows.append(workflow)
         lines=[f'# {root.name} / {workflow.name}', '']
         if figures:
-            lines+=['[图片预览](figures/index.html)', '', '## 图片', '']
+            preview = 'index.html' if workflow.name == 'held-out' else 'figures/index.html'
+            lines += [f'[图片预览]({preview})', '', '## 图片', '']
             cards=[]
             for p in figures:
                 rel=p.relative_to(workflow).as_posix();lines.append(f'- [{p.relative_to(workflow/"figures")}]({rel})')
@@ -51,11 +66,18 @@ def _indexes(root):
                     image_rel=p.relative_to(workflow/'figures').as_posix()
                     pdf=p.with_suffix('.pdf');extra=f' · <a href="{html.escape(pdf.relative_to(workflow/"figures").as_posix())}">PDF</a>' if pdf.exists() else ''
                     cards.append(f'<article><a href="{html.escape(image_rel)}"><img loading="lazy" src="{html.escape(image_rel)}"></a><p>{html.escape(image_rel)}{extra}</p></article>')
-            (workflow/'figures/index.html').write_text('<!doctype html><meta charset="utf-8"><title>'+html.escape(workflow.name)+'</title><style>body{font:16px system-ui;margin:24px;background:#f5f5f5}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:20px}article{background:white;padding:14px;overflow-wrap:anywhere}img{width:100%;height:320px;object-fit:contain}</style><h1>'+html.escape(workflow.name)+'</h1><main>'+''.join(cards)+'</main>')
+            if workflow.name != 'held-out':
+                (workflow/'figures/index.html').write_text('<!doctype html><meta charset="utf-8"><title>'+html.escape(workflow.name)+'</title><style>body{font:16px system-ui;margin:24px;background:#f5f5f5}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:20px}article{background:white;padding:14px;overflow-wrap:anywhere}img{width:100%;height:320px;object-fit:contain}</style><h1>'+html.escape(workflow.name)+'</h1><main>'+''.join(cards)+'</main>')
         if tables:
             lines+=['', '## 统计表', '']+[f'- [{p.relative_to(workflow/"tables")}]({p.relative_to(workflow).as_posix()})' for p in tables]
         (workflow/'RESULTS.md').write_text('\n'.join(lines)+'\n')
-    (root/'RESULTS.md').write_text('# '+root.name+' results\n\n'+'\n'.join(f'- [{w.name}]({w.name}/RESULTS.md)'+(f' · [图片预览]({w.name}/figures/index.html)' if (w/'figures/index.html').exists() else '') for w in workflows)+'\n')
+    links = []
+    for workflow in workflows:
+        preview = 'index.html' if workflow.name == 'held-out' else 'figures/index.html'
+        link = f'- [{workflow.name}]({workflow.name}/RESULTS.md)'
+        if (workflow/preview).exists():link += f' · [图片预览]({workflow.name}/{preview})'
+        links.append(link)
+    (root/'RESULTS.md').write_text('# '+root.name+' results\n\n'+'\n'.join(links)+'\n')
 
 
 def indexes(root):

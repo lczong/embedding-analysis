@@ -2,7 +2,7 @@
 
 ## 输入与预处理
 
-每条 route 在 train 上独立拟合 L2 Normalizer + PCA(100)，然后转换 multi/unseen/OOD。除 centroid 使用逐序列 L2 原始 embedding 外，空间分析距离在明确记录的 PCA 空间计算；不使用二维图坐标计算指标。缺少 ID、重复 ID、元数据不匹配、train 与 unseen/multi 重叠都会报错。
+overview、boundary 和 multilabel 在每条 route 的 train 上独立拟合 L2 Normalizer + PCA(100)，再转换同路线的其他输入角色。centroid 和 held-out 使用逐序列 L2 归一化的原生 embedding，不做 PCA。各实验的空间指标使用对应的高维特征，不使用二维图坐标。缺少 ID、重复 ID、元数据不匹配、train 与 unseen/multi 重叠都会报错。
 
 ## Boundary
 
@@ -20,15 +20,9 @@ $$
 
 缺质心、只有一个 class 或半径为零时输出 NaN 及原因。不实现 family-level BA。
 
-## Unseen family
+## Held-out family
 
-每个 class 内保留至少 2 条序列的 unseen families，并选择至多 10 个有效 train families 作为参照。family 抽样以 seed/class/family 哈希排序；候选相同则跨 route 一致，具体参照列表写入 reference_families.json。图的灰色背景使用该 class 的全部 train，不只参照样本。
-
-joint 指标的上下文是 unseen + sampled train。Silhouette、Dunn 使用 cosine；CH 和标准全局 Davies–Bouldin 使用 Euclidean。分家族 silhouette 的最近对照可能是另一个 unseen family，区别于 held-out 的 train-only reference 模式。
-
-`legacy_pairwise_dbi` 保留旧 Exp3 的定义：family 内平均两两 Euclidean 距离作为 scatter，再求各家族 scatter 之和与质心距离之比的最大值。它不是标准 DBI 的分解，不能与全局 `davies_bouldin_euclidean` 混为一谈。
-
-全局字段明确区分 `joint_unseen_and_sampled_train` 与 `sampled_train_only`。距离分块归约，避免旧代码为整个 class 分配 N×N 距离矩阵。
+原 unseen workflow 已由独立的 held-out family evaluation 替代。完整 train 生成 known-family 均值质心并提供蛋白 kNN reference；held-out 在 float32 L2 归一化后的原生 embedding 空间计算 parent support 和 rejection。校准来自独立 test 的确定性划分，不从 train 扣除。保留配对 bootstrap、k/M sensitivity 和独立局部 sklearn t-SNE/MDS。完整统计定义见 [HELD_OUT_METHODS.md](HELD_OUT_METHODS.md)。
 
 ## Family centroid
 
@@ -36,9 +30,9 @@ joint 指标的上下文是 unseen + sampled train。Silhouette、Dunn 使用 co
 
 ## 降维、缓存与历史差异
 
-共用 openTSNE（PCA initialization，250/500 iterations）和 umap-learn。旧 scanpy UMAP 不迁移。新的固定 ID 抽样、严格元数据校验和哈希 family 抽样可能使结果不同于旧脚本；不承诺重现所有旧图坐标。
+PCA 实验共用 openTSNE（PCA initialization，250/500 iterations）和 umap-learn。旧 scanpy UMAP 不迁移。新的固定 ID 抽样、严格元数据校验和哈希 family 抽样可能使结果不同于旧脚本；不承诺重现所有旧图坐标。
 
-每个独立步骤使用显式输入、输出目录。签名记录配置、代码摘要和上游 manifest；PCA / sample 另记录原始输入路径、大小、mtime 和首尾摘要（不是全文件校验和）。相同签名可复用完成产物；参数或输入变化时需指定新输出目录，不覆盖既有结果。指标、二维降维和两类绘图分别运行，任何步骤都不自动补跑上游。
+每个独立步骤使用显式输入、输出目录。签名记录配置、代码摘要和上游 manifest；PCA / sample 另记录原始输入路径、大小、mtime 和首尾摘要（不是全文件校验和）。相同签名可复用完成产物；参数或输入变化时显式重跑对应步骤，成功后更新本步骤产物；需要并存时使用 --version。held-out 对原始输入使用完整 SHA256，保留其距离和逐 family 坐标缓存。指标、二维降维和两类绘图分别运行，任何步骤都不自动补跑上游。
 
 ## Binary train overview
 

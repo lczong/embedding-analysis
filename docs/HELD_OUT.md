@@ -1,0 +1,123 @@
+# Held-out family evaluation
+
+此 workflow 从原始 embedding 和 metadata 计算 parent support、独立 test 校准的 rejection、配对 bootstrap、k/M sensitivity，以及局部 t-SNE/MDS。迁移自 `normpca100/held-out/heldout_family_evaluation`，保留原算法、分数持久化精度、排序、随机数顺序和绘图风格。旧 unseen 的 PCA 聚类质量计算、入口和 summary 已删除；`unseen` 输入角色保留，在本实验映射为 `held_out`。不接入 paper。
+
+## 运行
+
+在仓库根目录运行。Python 3.10+，依赖统一列于 `requirements.txt`，包括 FAISS CPU、adjustText、threadpoolctl 和 Pillow。Arial 必须安装；找不到字体时明确报错，不静默换字体。
+
+```bash
+.venv/bin/python workflows/validate.py --config configs/cazy_held_out.json
+bash workflows/held-out.sh configs/cazy_held_out.json all
+```
+
+Shell 参数为 `CONFIG STEP [VERSION]`。这是多模型比较，不传单个 route；模型和路线映射在配置中声明。可以用 `PYTHON=/path/to/python` 指定 shell 入口的解释器。
+
+| Step | 输入 | 产物 |
+| --- | --- | --- |
+| `metrics` | 原始 train/test/unseen embedding 和标签 | Parent support、rejection、bootstrap、配对表、k/M sensitivity |
+| `metric-plots` | 完成的 statistics 结果 | 6 张主结果 + 14 张 sensitivity |
+| `local` | 两个 NCA 模型的原始 train/unseen embedding 和标签 | 全量 train 代表、邻域名单、t-SNE/MDS 坐标和诊断 |
+| `local-plots` | 同一版本的 statistics 和 local 结果 | 21 张 t-SNE + 21 张 MDS，接受/拒绝标记与 statistics 一致 |
+| `gallery` | 已发布且哈希有效的图片 | 三个互相链接的图集、系统和 workflow RESULTS 索引 |
+| `all` | 上述原始输入 | 按 metrics → metric-plots → local → local-plots 执行 |
+
+单步不自动补跑上游。每个成功步骤会刷新图集和索引。局部坐标本身可以先计算；局部绘图需要两个阶段的完整结果。重画不读取原始 embedding，不重新拟合坐标。
+
+```bash
+bash workflows/held-out.sh configs/cazy_held_out.json metrics
+bash workflows/held-out.sh configs/cazy_held_out.json metric-plots
+bash workflows/held-out.sh configs/cazy_held_out.json local
+bash workflows/held-out.sh configs/cazy_held_out.json local-plots
+
+# Python 等价入口；版本内所有依赖均独立，不借用默认结果。
+.venv/bin/python workflows/held-out.py metrics --config configs/cazy_held_out.json --version trial_v2
+```
+
+## 配置与输入
+
+`configs/cazy_held_out.json` 与 `configs/defaults.json` 合并。`experiments.held_out` 管理计算，`plot.held_out` 管理样式。共享 PCA、openTSNE/UMAP 参数不参与 held-out。此配置只包含本实验所需输入，不检查或加载其他 workflow 的 multi/OOD/non-target 数据。
+
+| 模型别名 | Repository route | 原生维度 | 分析 |
+| --- | --- | --- | --- |
+| `esm2` | `esm2` | 1280 | Parent support |
+| `direct_nca` | `esm2__l2-frozen-nca` | 256 | Parent support、rejection、local |
+| `l1_conditioned_nca` | `esm2__l1-ft-ce__l2-frozen-nca` | 256 | Parent support、rejection、local |
+
+当前实现验证 CAZy 元数据字段 `sequence_id,cazy_class,cazy_family`。原始标签按 sequence ID 排序，保留原流程去除 `-new` 后缀的行为；embedding 必须与 metadata 的唯一 ID 集合完全一致。CSV 无表头，首列 ID，其余为向量。保留分块 CSV 读取、float32 行 L2 归一化、零范数/非有限值检查。输入路径遵守仓库 `data/` 软链接允许列表，输出始终限制在项目内。
+
+默认 train 为 92,416 条、416 个 known families；held-out 为 1,744 条、21 个 families。26,409 条独立 test 中，2 条非 known-family 样本排除，其余按 family 内 SHA256(seed TAB sequence ID) 排序，前 floor(n/2) 进入 calibration，共 13,105 条，剩余 13,302 条进入 known evaluation。校准不占用 train。
+
+两个 NCA 模型的 test embedding 位于各自 `data/cazy/embeddings/<route>/cazy_test.embeddings.csv`；test 标签为 `data/cazy/metadata/cazy_test.labels.tsv`。输入来源、源仓库提交和完整 SHA256 见 [held_out_SOURCE.json](../data/cazy/held_out_SOURCE.json)。Metadata 随 Git 保存，8 份 embedding 需在迁移机器时另行提供。当前不将 Peptidase 或其他 backbone 视为已支持的比较组。
+
+| 参数 | 默认值 | 定义 |
+| --- | --- | --- |
+| `seed` | 42 | 配置顶层；split 和 paired bootstrap |
+| `normalization` | `row_l2_float32` | 原生空间归一化，无 PCA100 |
+| `parent_M` | 1, 3, 5, 10, 15, 20, 50 | 计算网格 |
+| `parent_curve_M` | 1, 3, 5, 10, 15 | 原三模型 support 曲线 |
+| `sensitivity_M` | 1, 3, 5, 10, 20, 50 | M sensitivity 图 |
+| `paired_parent_M` | 10 | 配对主结果 |
+| `rejection_ks` | 1, 3, 5, 10, 20, 50 | 每个 k、模型独立校准 |
+| `rejection_k` | 10 | 主结果和局部接受/拒绝标记 |
+| `calibration_target` / `quantile_method` | 0.95 / higher | 仅用 known calibration；阈值相等时接受 |
+| `parent_bootstrap_replicates` | 50000 | 配对 family bootstrap |
+| `rejection_bootstrap_replicates` | 2000 | 校准 family 内蛋白重采样，再重采样 held-out families |
+| `local.family_count` | 10 | 各模型独立选择最近 known families |
+| `local.tsne` | perplexity 30, max_iter 1000, seed 42 | sklearn TSNE、PCA init、auto learning rate |
+| `local.mds` | max_iter 500, eps 1e-6, seed 42 | 原生 Euclidean 距离、PCA init、metric MDS、n_init=1 |
+| `threads` / `query_batch_size` / `csv_chunk_size` | 4 / 256 / 2048 | 与源流程一致 |
+
+更换输入时应更新 `expected_counts`；显式空字典关闭固定数量约束，其余 ID、标签和泄漏校验仍然执行。Baseline 必须在模型顺序中位于 conditioned 之前。完整统计定义、family weighting、置信区间与距离解释见 [HELD_OUT_METHODS.md](HELD_OUT_METHODS.md)。
+
+## 输出与图集
+
+默认根目录是 `outputs/cazy/held-out/`；指定版本后是 `outputs/cazy/_versions/<version>/held-out/`。同一版本只有一个比较配置，保留不同参数结果时使用不同版本。
+
+```text
+held-out/
+├── RESULTS.md
+├── index.html                     # 六张主结果
+├── index_sensitivity.html          # k/M sensitivity
+├── index_local.html                # 每行一个 family，左 MDS、右 t-SNE
+├── figures/
+│   ├── *.png
+│   ├── k_sensitivity/
+│   ├── m_sensitivity/
+│   ├── local_tsne_shared_scale/
+│   └── local_mds_shared_scale/
+├── tables/                         # 13 张统计表 + 局部选择/诊断表
+└── artifacts/
+    ├── <model>/                    # known-family 均值质心
+    ├── parent_bootstrap_indices.npz
+    ├── scores/<model>/             # support、centroid neighbors、六个 k 的蛋白距离
+    ├── local/{tsne,mds}/            # 坐标、诊断、缓存签名
+    ├── local/heldout_plot_decisions.csv
+    ├── audit/                      # split、配置、输入/代码/环境/结果/图片 manifest
+    ├── cache/                      # 归一化数组、字体缓存
+    ├── workflow/                   # 每个步骤拥有的文件与 SHA256
+    ├── logs/                       # 步骤日志及失败日志
+    └── .work/                      # 未完成的临时结果，用于中断后续算
+```
+
+六张主图为 `parent_support_bands.png`、`acceptance_rejection_full.png`、`acceptance_rejection_zoom.png`、`rejection95_errorbars.png`、`paired_family_effects.png`、`paired_absolute_values.png`。每组 sensitivity 有 6 张单参数图和 1 张总览；局部图每种方法 21 张，共 62 张 PNG。保留 Arial、300 dpi、画布尺寸、图内图例、family 顺序和配色。
+
+局部图使用各 known family 距均值最近的真实蛋白作为代表，按整个 held-out cohort 的平均距离选邻域；parent support 使用均值向量，两者不能互换。左右面板独立拟合，仅统一显示轴范围、刻度和单位长度，不做 Procrustes。实心/空心星形来自原生空间 rejection；t-SNE KDE 是样本密度第 30 百分位等高线，不是 rejection 边界。MDS 保存全体、held-out-involving 和 held-out-reference Stress-1。
+
+## 重跑与校验
+
+每个步骤在临时目录计算，通过结果校验后发布，仅替换本步骤拥有的文件；异常时保留已发布结果，发布异常会回滚。整个 workflow 使用版本内锁，防止两个步骤同时写同一份结果。
+
+失败的 metrics/local 工作目录保留已完成的逐文件缓存，重跑时依据绑定信息和 SHA256 决定是否复用。归一化缓存、精确 kNN 距离、局部坐标均绑定各自输入和相关计算代码；源码移植后的首次运行会重新计算，不冒用原目录的旧签名。只改变主 k、保持 k 网格及输入不变时，可以复用距离及局部坐标；需要重跑 metrics 和相关绘图。修改局部参数仅需重跑 local/local-plots。
+
+绘图读取持久化分析配置与经过哈希校验的结果，当前配置提供绘图样式。修改科学参数后必须显式重跑计算；只执行绘图不会改变已有统计定义。Local 绘图还核对两阶段模型映射、输入哈希和归一化方式，禁止混用不匹配结果。图集只列出 manifest 中仍有效的 PNG，系统索引也使用这些有效产物。
+
+```bash
+PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
+```
+
+迁入的 20 项原始测试覆盖 split、ties、第 k 距离、配对 bootstrap、family weighting、大 M 分母、完整 query cohort 邻域选择、k 切换及绘图检查。另有仓库集成测试覆盖多模型配置、独立步骤、只重画、版本隔离、失败后距离缓存续算和发布回滚。验证不依赖外部原项目；真实数据对照结果保存在本地输出的 `artifacts/audit/migration_validation.json`。
+
+2026-11-26 迁移验收：从本仓库原始输入重新执行了完整统计计算与 84 组局部拟合。13 张主统计表和 12 份逐蛋白/邻居分数表的共有字段与原结果在 $10^{-12}$ 容差内一致；局部家族选择一致，84 组坐标的最大差为 0；62 张 PNG 全部逐像素一致。t-SNE KL 诊断的最大末位差为 $1.1921\times10^{-7}$，其迭代次数、坐标和图片不变，MDS stress 一致。距离缓存按当前源代码保存至第 50 个邻居；原存量分数文件只保留前 10 个邻居 ID，共有列已逐项比对。
+
+仓库 47 项测试全部通过。本机 macOS 验证使用 `TMPDIR=/private/tmp`，避免已有 `test_config` 的 `/var` 与 `/private/var` 别名比较问题；没有修改该测试或公共输入解析规则。源目录及 paper 文件均未修改。

@@ -1,0 +1,107 @@
+{
+  "font": "Arial",
+  "dpi": 300,
+  "label_fontsize": 12,
+  "tick_fontsize": 11,
+  "legend_fontsize": 10.5,
+  "spine_color": "#777777",
+  "grid_color": "#EAEAEA",
+  "line_width": 2,
+  "marker_size": 7,
+  "models": {
+    "esm2": {
+      "label": "ESM2",
+      "color": "#777777",
+      "marker": "o"
+    },
+    "direct_nca": {
+      "label": "Direct L2 NCA",
+      "color": "#DF83B1",
+      "marker": "s"
+    },
+    "l1_conditioned_nca": {
+      "label": "L1-conditioned L2 NCA",
+      "color": "#CA3E45",
+      "marker": "^"
+    }
+  },
+  "parent_support": {
+    "size_inches": [
+      6.4,
+      4.9
+    ],
+    "axes_rect": [
+      0.13,
+      0.15,
+      0.84,
+      0.75
+    ]
+  },
+  "acceptance_rejection": {
+    "size_inches": [
+      4.8,
+      4.8
+    ],
+    "axes_rect": [
+      0.17,
+      0.16,
+      0.79,
+      0.79
+    ]
+  },
+  "rejection95": {
+    "size_inches": [
+      2.2,
+      6.1
+    ],
+    "axes_rect": [
+      0.33,
+      0.115,
+      0.63,
+      0.77
+    ]
+  },
+  "paired_effects": {
+    "size_inches": [
+      11.8,
+      9.3
+    ],
+    "left": 0.27,
+    "right": 0.975,
+    "bottom": 0.105,
+    "top": 0.89
+  },
+  "class_order": [
+    "GH",
+    "GT",
+    "CBM",
+    "PL",
+    "CE",
+    "AA"
+  ],
+  "class_colors": {
+    "AA": "#e6194b",
+    "CBM": "#b8860b",
+    "CE": "#4363d8",
+    "GH": "#f58231",
+    "GT": "#911eb4",
+    "PL": "#3cb44b"
+  },
+  "effect_colors": {
+    "positive": "#2E8B57",
+    "negative": "#C94C4C",
+    "zero": "#707070"
+  },
+  "absolute_colors": {
+    "baseline": "#4E79A7",
+    "conditioned": "#E15759"
+  },
+  "class_label_colors": {
+    "AA": "#A51035",
+    "CBM": "#805D08",
+    "CE": "#30479C",
+    "GH": "#A64B00",
+    "GT": "#70178B",
+    "PL": "#267530"
+  }
+}

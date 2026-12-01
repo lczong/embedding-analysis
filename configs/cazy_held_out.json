@@ -1,0 +1,278 @@
+{
+  "defaults": "defaults.json",
+  "system": "cazy",
+  "metadata": {
+    "id_column": "sequence_id",
+    "class_column": "cazy_class",
+    "family_column": "cazy_family",
+    "files": {
+      "train": "data/cazy/metadata/cazy_train.metadata.tsv",
+      "unseen": "data/cazy/metadata/cazy_unseen.metadata.tsv",
+      "test": "data/cazy/metadata/cazy_test.labels.tsv"
+    }
+  },
+  "classes": [
+    "AA",
+    "CBM",
+    "CE",
+    "GH",
+    "GT",
+    "PL"
+  ],
+  "class_colors": {
+    "AA": "#e6194b",
+    "CBM": "#b8860b",
+    "CE": "#4363d8",
+    "GH": "#f58231",
+    "GT": "#911eb4",
+    "PL": "#3cb44b"
+  },
+  "routes": {
+    "esm2": {
+      "dimensions": 1280,
+      "datasets": {
+        "train": {
+          "format": "csv",
+          "path": "data/cazy/embeddings/esm2/cazy_train_esm.embeddings.csv"
+        },
+        "unseen": {
+          "format": "csv",
+          "path": "data/cazy/embeddings/esm2/cazy_unseen_esm.embeddings.csv"
+        }
+      }
+    },
+    "esm2__l2-frozen-nca": {
+      "dimensions": 256,
+      "datasets": {
+        "train": {
+          "format": "csv",
+          "path": "data/cazy/embeddings/esm2__l2-frozen-nca/cazy_train.embeddings.csv"
+        },
+        "unseen": {
+          "format": "csv",
+          "path": "data/cazy/embeddings/esm2__l2-frozen-nca/cazy_unseen.embeddings.csv"
+        },
+        "test": {
+          "format": "csv",
+          "path": "data/cazy/embeddings/esm2__l2-frozen-nca/cazy_test.embeddings.csv"
+        }
+      }
+    },
+    "esm2__l1-ft-ce__l2-frozen-nca": {
+      "dimensions": 256,
+      "datasets": {
+        "train": {
+          "format": "csv",
+          "path": "data/cazy/embeddings/esm2__l1-ft-ce__l2-frozen-nca/cazy_train.embeddings.csv"
+        },
+        "unseen": {
+          "format": "csv",
+          "path": "data/cazy/embeddings/esm2__l1-ft-ce__l2-frozen-nca/cazy_unseen.embeddings.csv"
+        },
+        "test": {
+          "format": "csv",
+          "path": "data/cazy/embeddings/esm2__l1-ft-ce__l2-frozen-nca/cazy_test.embeddings.csv"
+        }
+      }
+    }
+  },
+  "experiments": {
+    "held_out": {
+      "normalization": "row_l2_float32",
+      "parent_M": [
+        1,
+        3,
+        5,
+        10,
+        15,
+        20,
+        50
+      ],
+      "paired_parent_M": 10,
+      "rejection_k": 10,
+      "calibration_target": 0.95,
+      "quantile_method": "higher",
+      "parent_bootstrap_replicates": 50000,
+      "rejection_bootstrap_replicates": 2000,
+      "threads": 4,
+      "query_batch_size": 256,
+      "csv_chunk_size": 2048,
+      "comparison": {
+        "baseline": "direct_nca",
+        "conditioned": "l1_conditioned_nca"
+      },
+      "expected_counts": {
+        "train": 92416,
+        "test": 26409,
+        "held_out": 1744,
+        "known_families": 416,
+        "held_out_families": 21,
+        "calibration": 13105,
+        "known_evaluation": 13302,
+        "excluded_nonknown_test": 2
+      },
+      "parent_curve_M": [
+        1,
+        3,
+        5,
+        10,
+        15
+      ],
+      "sensitivity_M": [
+        1,
+        3,
+        5,
+        10,
+        20,
+        50
+      ],
+      "rejection_ks": [
+        1,
+        3,
+        5,
+        10,
+        20,
+        50
+      ],
+      "local": {
+        "reference": "full_train",
+        "family_count": 10,
+        "selection": "mean_distance_to_centroid_nearest_member",
+        "tsne": {
+          "perplexity": 30,
+          "max_iter": 1000,
+          "seed": 42
+        },
+        "mds": {
+          "max_iter": 500,
+          "eps": 1e-06,
+          "seed": 42
+        },
+        "shared_scale": true
+      },
+      "models": {
+        "esm2": {
+          "route": "esm2",
+          "rejection": false
+        },
+        "direct_nca": {
+          "route": "esm2__l2-frozen-nca",
+          "rejection": true
+        },
+        "l1_conditioned_nca": {
+          "route": "esm2__l1-ft-ce__l2-frozen-nca",
+          "rejection": true
+        }
+      }
+    }
+  },
+  "plot": {
+    "held_out": {
+      "font": "Arial",
+      "dpi": 300,
+      "label_fontsize": 12,
+      "tick_fontsize": 11,
+      "legend_fontsize": 10.5,
+      "spine_color": "#777777",
+      "grid_color": "#EAEAEA",
+      "line_width": 2,
+      "marker_size": 7,
+      "models": {
+        "esm2": {
+          "label": "ESM2",
+          "color": "#777777",
+          "marker": "o"
+        },
+        "direct_nca": {
+          "label": "Direct L2 NCA",
+          "color": "#DF83B1",
+          "marker": "s"
+        },
+        "l1_conditioned_nca": {
+          "label": "L1-conditioned L2 NCA",
+          "color": "#CA3E45",
+          "marker": "^"
+        }
+      },
+      "parent_support": {
+        "size_inches": [
+          6.4,
+          4.9
+        ],
+        "axes_rect": [
+          0.13,
+          0.15,
+          0.84,
+          0.75
+        ]
+      },
+      "acceptance_rejection": {
+        "size_inches": [
+          4.8,
+          4.8
+        ],
+        "axes_rect": [
+          0.17,
+          0.16,
+          0.79,
+          0.79
+        ]
+      },
+      "rejection95": {
+        "size_inches": [
+          2.2,
+          6.1
+        ],
+        "axes_rect": [
+          0.33,
+          0.115,
+          0.63,
+          0.77
+        ]
+      },
+      "paired_effects": {
+        "size_inches": [
+          11.8,
+          9.3
+        ],
+        "left": 0.27,
+        "right": 0.975,
+        "bottom": 0.105,
+        "top": 0.89
+      },
+      "class_order": [
+        "GH",
+        "GT",
+        "CBM",
+        "PL",
+        "CE",
+        "AA"
+      ],
+      "class_colors": {
+        "AA": "#e6194b",
+        "CBM": "#b8860b",
+        "CE": "#4363d8",
+        "GH": "#f58231",
+        "GT": "#911eb4",
+        "PL": "#3cb44b"
+      },
+      "effect_colors": {
+        "positive": "#2E8B57",
+        "negative": "#C94C4C",
+        "zero": "#707070"
+      },
+      "absolute_colors": {
+        "baseline": "#4E79A7",
+        "conditioned": "#E15759"
+      },
+      "class_label_colors": {
+        "AA": "#A51035",
+        "CBM": "#805D08",
+        "CE": "#30479C",
+        "GH": "#A64B00",
+        "GT": "#70178B",
+        "PL": "#267530"
+      }
+    }
+  }
+}

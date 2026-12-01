@@ -1,6 +1,8 @@
 # 第一阶段未纳入的功能与差异
 
-此文件区分用户明确取消的功能、暂缓的实验，以及已经统一但与历史结果不同的处理。原目录完整保留，不删除旧实现。
+此文件区分尚未迁移的历史功能和已实现流程。外部原目录保持完整；本仓库旧 unseen 实现已由 held-out 替代。
+
+2026-11-26：heldout_family_evaluation 的 parent support、独立 test 校准 rejection、配对 bootstrap、k/M sensitivity 和局部 t-SNE/MDS 已迁入，详见 [held-out 手册](HELD_OUT.md)。下列历史大包中的其他算法仍不包含。
 
 ## 明确取消
 
@@ -18,9 +20,9 @@
 | --- | --- |
 | CAZy held-out 全局 family quality | 全 class、全训练家族参照，与首版 class 内抽样训练家族的分析不同 |
 | held-out parent_localisation / nae_local | parent class top-k support、NAE、entropy 等训练集参照定位指标；首版没有复刻 |
-| held-out native_family_diagnostics | 训练/校准划分、家族尺度校准、拒绝阈值、父类支持、cohort separation 等；独立实验体系 |
-| held-out NCA focused/robust comparisons | route 特定对比、稳健性分析、局部案例图 |
-| held-out plot_nca_local_cases | FASTA/序列比对、MDS、Procrustes、个别 family 案例分析 |
+| held-out native_family_diagnostics | 其中独立 test 划分、拒绝阈值和父类支持已由新 held-out 实现；历史家族尺度校准和 cohort separation 不迁移 |
+| held-out NCA focused/robust comparisons | 原 CAZy 三模型比较、k/M sensitivity、局部案例图已迁入；其他历史变体暂缓 |
+| held-out plot_nca_local_cases | 新流程已包含独立 MDS；FASTA/序列比对、Procrustes 和其他历史案例分析仍暂缓 |
 | held-out joint PCA visualization | train+unseen 联合拟合 PCA；首版仅 train-fit PCA，防止混入评估 |
 | CAZy exp3/debug_quality | Euclidean、train-only reference、全训练家族等实验口径；没有用普通 Exp3 冒充 |
 | CAZy exp3/knn_family_purity | 蛋白级 family 邻域纯度暂缓；已保留的是 family 质心的 class purity，两者不同 |
@@ -32,7 +34,7 @@
 | 两套 train_plot 的固定 level1 专用图 | 已恢复 class 名称、高频 family 名称两种 class 着色图，图例统一随主图置于上方；固定 level1 专用版式暂缓 |
 | scanpy UMAP 实现 | 首版统一 umap-learn；旧 scanpy UMAP 坐标不会等同于新坐标 |
 | normalized/ 输入路线 | 用户要求不动，首版不导入/使用 |
-| 未使用的 val/test、历史采样及压缩包 | 不为首版复制；旧目录保留 |
+| 其他未使用的 val/test、历史采样及压缩包 | 仅新增 held-out 所需两份 NCA test embedding 和 test 标签；其他旧文件保留在原目录 |
 | 跨路线成套论文对比图 | Boundary 已恢复跨路线逐样本 silhouette 箱线图；其他固定路线组合的论文图暂缓 |
 
 ## 已显式统一的差异
@@ -43,8 +45,6 @@
 - 不同系统的序列不同，绝不共享 CAZy 与 peptidase 的样本 ID。
 - peptidase l1→l2 只有 train；仅运行 overview / centroid；请求缺少输入的实验会报错。
 - NPY 本身没有 ID；从显式 ids_reference 导入并检查行数/唯一性。行序一致性仍依赖数据来源约定，不能由行数检查证明。
-- 原 Exp3 的 per-family DBI 使用平均两两距离作为 scatter，与 sklearn 全局 DBI 的 centroid scatter 不同。首版保留这一历史定义并使用明确字段名；不混称标准 DBI。
-- Exp3 全局 joint 指标覆盖 unseen + sampled train，不能将其命名为仅 unseen 的 global score。
 - 元数据缺失/重复 ID、错误维度不再静默 inner join 丢弃；默认报错。
 - 计算、降维和绘图分离；缓存记录配置与输入指纹，改参数后不会只因旧输出存在而跳过。
 - CAZy 有独立 `esm2` 基线，peptidase 目前没有对应原始 embedding；首版不伪造或用 level0 代替这一基线。
