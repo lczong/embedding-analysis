@@ -1,0 +1,184 @@
+{
+  "description": "Pilot 2026-12-08 P1: NAE v2 beside raw centroid purity / parent support",
+  "seed": 42,
+  "bootstrap_replicates": 50000,
+  "neighborhood_sizes": [
+    1,
+    3,
+    5,
+    10,
+    15
+  ],
+  "primary_size": 10,
+  "protein_ks": [
+    10,
+    50
+  ],
+  "primary_protein_k": 50,
+  "comparison": {
+    "space": "esm2__l1-ft-ce__l2-frozen-nca",
+    "baseline": "esm2__l2-frozen-nca"
+  },
+  "spaces": {
+    "esm2": {
+      "dimension": 1280,
+      "short": "esm2",
+      "label": "ESM2-650M",
+      "formal_name": "esm2"
+    },
+    "esm2__l2-frozen-nca": {
+      "dimension": 256,
+      "short": "direct",
+      "label": "Direct L2 NCA",
+      "formal_name": "direct_nca"
+    },
+    "esm2__l1-ft-ce__l2-frozen-nca": {
+      "dimension": 256,
+      "short": "l1c",
+      "label": "L1-conditioned L2 NCA",
+      "formal_name": "l1_conditioned_nca"
+    },
+    "esm2__l1-ft-ce": {
+      "dimension": 1280,
+      "short": "l1",
+      "label": "L1 (reference)"
+    },
+    "esm2__l2-ft-ce": {
+      "dimension": 1280,
+      "short": "original_l2",
+      "label": "Original L2 (reference)"
+    }
+  },
+  "held_out_spaces": [
+    "esm2",
+    "esm2__l2-frozen-nca",
+    "esm2__l1-ft-ce__l2-frozen-nca"
+  ],
+  "registry": "/gpfs/research/rdf/zong/CAZy-Project/protein-embedding-resolution-dev/configs/embeddings/registry_v2.json",
+  "purity_record": "docs/CENTROID_EXPERIMENTS_2026-11-19.md",
+  "protein_nae_root": "/gpfs/research/rdf/zong/CAZy-Project/NAE/results/diagnostics/pilot_20261208_p1",
+  "systems": {
+    "cazy": {
+      "output_root": "/gpfs/research/rdf/zong/CAZy-Project/embedding-analysis/outputs/cazy/_versions/pilot_20261208_p1",
+      "formal_results": "/gpfs/research/rdf/zong/CAZy-Project/embedding-analysis/outputs/cazy/held-out/tables",
+      "input_record": "data/cazy/held_out_inputs_20261202.json",
+      "metadata": {
+        "train": "data/cazy/metadata/cazy_train.metadata.tsv",
+        "held_out": "data/cazy/metadata/cazy_unseen.metadata.tsv"
+      },
+      "expected_counts": {
+        "train": 92416,
+        "known_families": 416,
+        "held_out": 1744,
+        "held_out_families": 21
+      },
+      "sources": {
+        "esm2": {
+          "train": "/gpfs/research/rdf/zong/CAZy-Project/OOD2/embeddings/esm2/cazy_train.embeddings.csv",
+          "held_out": "/gpfs/research/rdf/zong/CAZy-Project/OOD2/embeddings/esm2/cazy_unseen_esm.embeddings.csv"
+        },
+        "esm2__l2-frozen-nca": {
+          "train": "/gpfs/research/rdf/zong/CAZy-Project/OOD2/embeddings/level2/cazy_train.embeddings.csv",
+          "held_out": "/gpfs/research/rdf/zong/CAZy-Project/OOD2/embeddings/level2/cazy_unseen.embeddings.csv"
+        },
+        "esm2__l1-ft-ce__l2-frozen-nca": {
+          "train": "/gpfs/research/rdf/zong/CAZy-Project/OOD2/embeddings/l2_from_l1/cazy_train.embeddings.csv",
+          "held_out": "/gpfs/research/rdf/zong/CAZy-Project/OOD2/embeddings/l2_from_l1/cazy_unseen.embeddings.csv"
+        },
+        "esm2__l1-ft-ce": {
+          "train": "/gpfs/research/rdf/zong/CAZy-Project/OOD2/embeddings/level1/cazy_train.embeddings.csv"
+        },
+        "esm2__l2-ft-ce": {
+          "train": "/gpfs/research/rdf/zong/CAZy-Project/OOD2/embeddings/l2_ft_from_esm2/cazy_train.embeddings.csv"
+        }
+      },
+      "protein_nae_anchors": {
+        "10": {
+          "means": [
+            0.5218,
+            0.6633,
+            0.7491
+          ],
+          "delta": [
+            0.0857,
+            -0.0016,
+            0.1927
+          ]
+        },
+        "50": {
+          "means": [
+            0.4572,
+            0.6415,
+            0.7389
+          ],
+          "delta": [
+            0.0973,
+            0.0123,
+            0.2032
+          ]
+        }
+      }
+    },
+    "peptidase": {
+      "output_root": "/gpfs/research/rdf/zong/CAZy-Project/embedding-analysis/outputs/peptidase/_versions/pilot_20261208_p1",
+      "formal_results": "/gpfs/research/rdf/zong/CAZy-Project/embedding-analysis/outputs/peptidase/held-out/tables",
+      "input_record": "data/peptidase/held_out_inputs_20261202.json",
+      "metadata": {
+        "train": "data/peptidase/metadata/peptidase_protein_train.metadata.tsv",
+        "held_out": "data/peptidase/metadata/peptidase_protein_unseen.metadata.tsv"
+      },
+      "expected_counts": {
+        "train": 157161,
+        "known_families": 259,
+        "held_out": 1994,
+        "held_out_families": 10
+      },
+      "sources": {
+        "esm2": {
+          "train": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/esm2/peptidase_protein_train/peptidase_protein_train.embeddings.csv",
+          "held_out": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/esm2/unseen_protein/unseen_protein.embeddings.csv"
+        },
+        "esm2__l2-frozen-nca": {
+          "train": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/level2/peptidase_protein_train.embeddings.csv",
+          "held_out": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/level2/unseen_protein.embeddings.csv"
+        },
+        "esm2__l1-ft-ce__l2-frozen-nca": {
+          "train": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/level2_from_l1/peptidase_protein_train.embeddings.csv",
+          "held_out": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/level2_from_l1/unseen_protein.embeddings.csv"
+        },
+        "esm2__l1-ft-ce": {
+          "train": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/predictions/level1/peptidase_protein_train/peptidase_protein_train.embeddings.csv"
+        },
+        "esm2__l2-ft-ce": {
+          "train": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/ablation/l2_ft_from_esm2/peptidase_protein_train/peptidase_protein_train.embeddings.csv"
+        }
+      },
+      "protein_nae_anchors": {
+        "10": {
+          "means": [
+            0.2711,
+            0.7865,
+            0.8449
+          ],
+          "delta": [
+            0.0585,
+            0.0161,
+            0.1085
+          ]
+        },
+        "50": {
+          "means": [
+            0.1896,
+            0.7557,
+            0.8451
+          ],
+          "delta": [
+            0.0894,
+            0.0169,
+            0.1909
+          ]
+        }
+      }
+    }
+  }
+}
