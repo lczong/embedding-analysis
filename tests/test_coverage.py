@@ -1,4 +1,6 @@
 """Hand-checked cases for local density ratios, mid-ranks, thresholds and paired resampling."""
+from pathlib import Path
+import tempfile
 import unittest
 
 import numpy as np
@@ -6,6 +8,8 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 from embedding_analysis.experiments.coverage import readouts, scores
+from embedding_analysis.experiments.coverage.data import normalized
+from embedding_analysis.experiments.held_out.data import normalized_embeddings
 from embedding_analysis.experiments.held_out.bootstrap import calibration_family_bootstrap
 
 
@@ -65,6 +69,22 @@ class ScoreTests(unittest.TestCase):
         loo = np.array([0., 0., 0., .1, .2, .3])
         self.assertAlmostEqual(scores.denominator_floor(loo, .5, 1e-3), .2)
         self.assertEqual(scores.denominator_floor(np.array([0., 1e-9]), .5, 1e-3), 1e-3)
+
+
+class ReaderTests(unittest.TestCase):
+    def test_reader_is_bitwise_identical_to_the_formal_one_and_aligns_by_id(self):
+        x = np.random.default_rng(6).normal(size=(30, 8)).astype(np.float32)
+        ids = [f"p{i:02d}" for i in range(30)]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "x.csv"
+            shuffled = np.random.default_rng(7).permutation(30)
+            pd.DataFrame(x[shuffled], index=np.array(ids)[shuffled]).to_csv(path, header=False)
+            ours, _ = normalized(path, pd.Series(ids), 8, 7)
+            formal, _ = normalized_embeddings(path, pd.DataFrame(dict(sequence_id=ids)), 8, Path(folder) / "c.npy", "h", 7)
+            np.testing.assert_array_equal(ours, formal)
+            np.testing.assert_allclose(ours[3], x[3] / np.linalg.norm(x[3]), atol=1e-6)
+            with self.assertRaises(ValueError):
+                normalized(path, pd.Series(ids[:-1]), 8, 7)
 
 
 class ReadoutTests(unittest.TestCase):

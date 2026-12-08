@@ -2,7 +2,6 @@
 import json
 import os
 from pathlib import Path
-import shutil
 import time
 
 import numpy as np
@@ -12,12 +11,13 @@ from ...data import load_embedding, read_ids
 from ...reduction import fit_pca
 from ..boundary.metrics import target_silhouette
 from ..boundary.sampling import boundary_manifest
-from ..held_out.data import normalized_embeddings, read_metadata
+from ..held_out.data import read_metadata
 from ..held_out.neighbors import protein_index
 from ..held_out.splits import make_splits
 from ..held_out.validation import digest, require, versions, write_json
 from . import config as settings
 from . import scores
+from .data import normalized
 
 
 def metadata_roles(config, system):
@@ -71,7 +71,6 @@ def run(config, system, space, threads):
     output = root / "artifacts/spaces" / spec["route"]
     output.mkdir(parents=True, exist_ok=True)
     (output / "manifest.json").unlink(missing_ok=True)
-    cache = root / "cache" / spec["route"]
     metadata, roles, _ = metadata_roles(config, system)
     cfg = settings.boundary_config(config, system)
     declared = {f["source"]: f["sha256"] for f in
@@ -87,11 +86,11 @@ def run(config, system, space, threads):
         require(len(frame) == config["systems"][system]["expected_counts"][role], f"Unexpected {role} rows")
         inputs[role] = dict(path=str(path), resolved=str(path.resolve()), bytes=stat.st_size,
                             mtime_ns=stat.st_mtime_ns, sha256=checksum, rows=len(frame))
-        arrays[role], _ = normalized_embeddings(path, frame, spec["dimension"], cache / f"{role}.npy",
-                                                checksum, config["csv_chunk_size"])
+        arrays[role], inputs[role]["max_norm_error"] = normalized(
+            path, frame.sequence_id, spec["dimension"], config["csv_chunk_size"])
         frames[role] = frame
         print(f"[{time.time()-started:.0f}s] loaded {role}: {arrays[role].shape}", flush=True)
-    train = np.asarray(arrays["train"])
+    train = arrays["train"]
     ids = set(frames["train"].sequence_id)
     for role in settings.PROBES:
         require(not ids & set(frames[role].sequence_id), f"{role} IDs occur in training")
@@ -107,7 +106,7 @@ def run(config, system, space, threads):
     for role, (source, frame) in queries.items():
         positions = pd.Index(frames[source].sequence_id).get_indexer(frame.sequence_id)
         require((positions >= 0).all(), "Query ID missing from normalized inputs")
-        found = scores.query_neighbors(train, np.asarray(arrays[source][positions]), ks, threads, index,
+        found = scores.query_neighbors(train, arrays[source][positions], ks, threads, index,
                                        config["query_batch_size"])
         table = frame[[c for c in ["sequence_id", "cazy_class", "cazy_family"] if c in frame]].reset_index(drop=True)
         for k in ks:
@@ -125,5 +124,4 @@ def run(config, system, space, threads):
         versions=versions(), threads=threads, node=os.uname().nodename, slurm_job=os.environ.get("SLURM_JOB_ID"),
         distance_checks=checks, train_search=details, pca100_explained_variance=explained,
         seconds=time.time()-started))
-    shutil.rmtree(cache)
     print(f"[{time.time()-started:.0f}s] complete: {output}", flush=True)
