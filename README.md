@@ -166,8 +166,9 @@ Centroid 直接读取原始 train embedding，逐序列 L2 归一化，保留全
 
 ```bash
 bash workflows/held-out.sh configs/cazy_held_out.json all
+bash workflows/held-out.sh configs/peptidase_held_out.json all
 ```
 
-也可分别执行 `metrics`、`metric-plots`、`local`、`local-plots`、`gallery`，第三个 shell 参数为可选 VERSION。结果在 `outputs/cazy/held-out/`，主图集为 [index.html](outputs/cazy/held-out/index.html)，另有 sensitivity 和局部图页面。默认共 62 张 PNG，保持原图字体、尺寸、配色和图内 legend。计算和绘图分离，绘图不读取 embedding；不接入 paper。
+也可分别执行 `metrics`、`metric-plots`、`local`、`local-plots`、`gallery`，第三个 shell 参数为可选 VERSION。结果在 `outputs/cazy/held-out/`，主图集为 [index.html](outputs/cazy/held-out/index.html)，另有 sensitivity 和局部图页面。CAZy 共 62 张 PNG，Peptidase 共 40 张；局部图每个 family 横向拼接三个模型，保留原字体、配色和图内 legend。计算和绘图分离，绘图不读取 embedding；不接入 paper。
 
-输入来自本项目 `data/cazy/`，包括两个 NCA 模型的独立 test embedding 和 `cazy_test.labels.tsv`。克隆仓库后需另行提供 embedding；输入来源及完整 SHA256 见 [held_out_SOURCE.json](data/cazy/held_out_SOURCE.json)。当前仅配置原 CAZy 三模型，Peptidase/其他 backbone 不自动适用。详细操作见 [held-out 手册](docs/HELD_OUT.md)，统计定义见 [Methods](docs/HELD_OUT_METHODS.md)。
+输入来自 `data/<system>/`，两个系统均需要三路线各自的 train/test/unseen embedding，以及三个 split 的 metadata。元数据随 Git 跟踪，embedding 另行提供；最新输入来源与 SHA256 见 `data/<system>/held_out_inputs_20261202.json`。两个配置均支持 raw rejection 和局部图；配对对比仍为两条 NCA。详细操作见 [held-out 手册](docs/HELD_OUT.md)，统计定义见 [Methods](docs/HELD_OUT_METHODS.md)。

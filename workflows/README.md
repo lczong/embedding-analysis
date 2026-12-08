@@ -259,11 +259,11 @@ bash workflows/held-out.sh configs/cazy_held_out.json local
 bash workflows/held-out.sh configs/cazy_held_out.json local-plots
 ```
 
-此入口接受 `CONFIG STEP [VERSION]`，不接受单 route。三个模型的 parent support、两个 NCA 模型的 rejection 和配对 bootstrap 在同一比较组中计算；无 PCA/sample/UMAP 步骤。局部坐标可以独立计算，局部绘图同时依赖 statistics 和 local 两阶段。`all` 按上述顺序运行，`gallery` 单独更新三个图集页面。
+此入口接受 `CONFIG STEP [VERSION]`，不接受单 route。三个模型的 parent support、rejection 和 bootstrap，以及两条 NCA 的配对比较 在同一比较组中计算；无 PCA/sample/UMAP 步骤。局部坐标可以独立计算，局部绘图同时依赖 statistics 和 local 两阶段。`all` 按上述顺序运行，`gallery` 单独更新三个图集页面。
 
 输出为 `outputs/cazy/held-out/`（指定版本时位于 `outputs/cazy/_versions/<version>/held-out/`）。图片在 `figures/`，统计表在 `tables/`，分数、坐标、配置、输入/结果哈希和缓存在 `artifacts/`。图集为 workflow 根目录的 `index.html`、`index_sensitivity.html`、`index_local.html`；系统 RESULTS 索引链接主图集。
 
-默认完整 train=92,416、known families=416、held-out=1,744（21 families）；独立 test 拆成 calibration=13,105、known evaluation=13,302，排除 2 条非 known-family test。保留原 float32 L2、FAISS 第 k 距离、higher 分位数、配对 bootstrap 和 sklearn t-SNE/MDS。当前支持 CAZy 原三模型。原 unseen 的聚类质量指标及 summary 入口已移除；`unseen` 输入角色保留并映射为 `held_out`。
+默认完整 train=92,416、known families=416、held-out=1,744（21 families）；独立 test 拆成 calibration=13,105、known evaluation=13,302，排除 2 条非 known-family test。保留原 float32 L2、FAISS 第 k 距离、higher 分位数、配对 bootstrap 和 sklearn t-SNE/MDS。支持 CAZy 与 Peptidase 的 ESM2 raw、Direct NCA、L1-conditioned NCA；Peptidase 使用 `configs/peptidase_held_out.json`，结果在 `outputs/peptidase/held-out/`。原 unseen 的聚类质量指标及 summary 入口已移除；`unseen` 输入角色保留并映射为 `held_out`。
 
 详细参数、62 张图清单、缓存和重跑方法见 [held-out 手册](../docs/HELD_OUT.md)，计算定义见 [held-out Methods](../docs/HELD_OUT_METHODS.md)。
 

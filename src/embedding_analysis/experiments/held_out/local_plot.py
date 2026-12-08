@@ -26,7 +26,7 @@ def plot_local(output, style_path, *, destination=None):
     path = results.path
     points = pd.read_csv(path('tables/rejection_operating_points.csv')).set_index('model')
     expected = pd.read_csv(path('tables/rejection_per_family.csv')).set_index(['model','cazy_family'])
-    models = [config['comparison'][key] for key in ['baseline','conditioned']]
+    models = [m for m, spec in config['models'].items() if spec['rejection']]
     scores = {m: primary_scores(pd.read_csv(path(f'artifacts/scores/{m}/knn_held_out.csv.gz')), config['rejection_k'])
               for m in models}
     families = sorted(expected.index.get_level_values('cazy_family').unique())
@@ -57,7 +57,7 @@ def plot_local(output, style_path, *, destination=None):
             colors = {f:'#C9C9C9' for f in known}
             colors.update({f:to_hex(base*(1-w)+w) for f,w in zip(same,np.linspace(.15,.62,len(same)))})
             label_colors = family_label_colors(classes,case,style['class_label_colors'])
-            fig,axes = plt.subplots(1,2,figsize=(16,8))
+            fig,axes = plt.subplots(1,len(models),figsize=(8*len(models),8))
             for ax,model in zip(axes,models):
                 nodes,held = panels[model],helds[model]
                 refs = nodes[nodes.node_role.eq('known_reference')]
@@ -104,11 +104,12 @@ def plot_local(output, style_path, *, destination=None):
             for ax,model in zip(axes,models):
                 add_family_labels(ax,panels[model],'x','y',case,label_colors=label_colors)
             fig.canvas.draw()
-            np.testing.assert_allclose(axes[0].get_xlim(),axes[1].get_xlim())
-            np.testing.assert_allclose(axes[0].get_ylim(),axes[1].get_ylim())
-            np.testing.assert_allclose(axes[0].get_xticks(),axes[1].get_xticks())
-            np.testing.assert_allclose(axes[0].get_yticks(),axes[1].get_yticks())
-            np.testing.assert_allclose(axes[0].get_window_extent().size,axes[1].get_window_extent().size)
+            for other in axes[1:]:
+                np.testing.assert_allclose(axes[0].get_xlim(),other.get_xlim())
+                np.testing.assert_allclose(axes[0].get_ylim(),other.get_ylim())
+                np.testing.assert_allclose(axes[0].get_xticks(),other.get_xticks())
+                np.testing.assert_allclose(axes[0].get_yticks(),other.get_yticks())
+                np.testing.assert_allclose(axes[0].get_window_extent().size,other.get_window_extent().size)
             exports.append(save_figure(fig, destination, f'figures/local_{method}_shared_scale/{case}.png',
                 style['dpi'], xlim=[float(lower[0]-pad[0]),float(upper[0]+pad[0])],
                 ylim=[float(lower[1]-pad[1]),float(upper[1]+pad[1])]))

@@ -66,11 +66,11 @@ def analyze_local(config_path, data_root, output):
         inputs[relative] = digest(path)
         input_stats[relative] = (path.stat().st_size, path.stat().st_mtime_ns)
         return path
-    train = read_metadata(source(config['metadata']['train']))
-    held = read_metadata(source(config['metadata']['held_out']))
+    train = read_metadata(source(config['metadata']['train']), config.get('metadata_columns'))
+    held = read_metadata(source(config['metadata']['held_out']), config.get('metadata_columns'))
     require(not set(train.sequence_id) & set(held.sequence_id), 'Overlapping train/held-out IDs')
     require(not set(train.cazy_family) & set(held.cazy_family), 'Overlapping train/held-out families')
-    models = [config['comparison'][key] for key in ['baseline', 'conditioned']]
+    models = [m for m, spec in config['models'].items() if spec['rejection']]
     selections, diagnostics_all, results = [], [], {}
     environment = versions()
     for model in models:

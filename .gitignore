@@ -25,3 +25,6 @@ dist/
 !/data/peptidase/performance/SOURCE.json
 /outputs/
 .cache/
+
+!/data/cazy/held_out_inputs_*.json
+!/data/peptidase/held_out_inputs_*.json

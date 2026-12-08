@@ -25,6 +25,6 @@
 
 ## Held-out 输入
 
-`configs/cazy_held_out.json` 只使用 ESM2、Direct NCA、L1-conditioned NCA 三模型的 train/unseen，以及两个 NCA 模型各自的 `cazy_test.embeddings.csv`。新增 `cazy/metadata/cazy_test.labels.tsv` 随 Git 跟踪。`unseen` 文件名和数据角色保留，在 held-out 实验内部映射为 `held_out`。
+`configs/cazy_held_out.json` 与 `configs/peptidase_held_out.json` 各使用 ESM2 raw、Direct NCA、L1-conditioned NCA 三路线的 train/test/unseen embedding（每系统 9 份）及三个 split 的 metadata。test 标签随 Git 跟踪；`unseen` 在 held-out 实验内部映射为 `held_out`。
 
-来源、源仓库提交和每个输入的完整 SHA256 记录于 [cazy/held_out_SOURCE.json](cazy/held_out_SOURCE.json)。11 个输入合计 3,203,787,820 字节，当前 worktree 采用独立副本（可用时 APFS 写时复制），均已与原流程 input manifest 校验一致。原始输入目录和主工作区输入未修改。运行只读本项目 data；迁移机器时另行复制 8 份 embedding，metadata 随仓库提供。
+最新输入来源、实际文件路径和 SHA256 记录于 `data/<system>/held_out_inputs_20261202.json`。本机 embedding 使用配置允许的外部目录软链接；迁移机器时可将普通文件复制到相同 data 路径，metadata 随仓库提供。原 CAZy 迁移记录保留在 [cazy/held_out_SOURCE.json](cazy/held_out_SOURCE.json)，其中原有输入 SHA256 已与本机逐一核对一致。Peptidase test 标签由 ProRes 的 `data/train/peptidase_protein_test.tsv` 导出 sequence_id/classes/families。

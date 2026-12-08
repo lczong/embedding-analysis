@@ -38,6 +38,10 @@
         "unseen": {
           "format": "csv",
           "path": "data/cazy/embeddings/esm2/cazy_unseen_esm.embeddings.csv"
+        },
+        "test": {
+          "format": "csv",
+          "path": "data/cazy/embeddings/esm2/cazy_test_esm.embeddings.csv"
         }
       }
     },
@@ -105,11 +109,12 @@
         "train": 92416,
         "test": 26409,
         "held_out": 1744,
-        "known_families": 416,
-        "held_out_families": 21,
         "calibration": 13105,
+        "excluded_nonknown_test": 2,
         "known_evaluation": 13302,
-        "excluded_nonknown_test": 2
+        "reference": 92416,
+        "known_families": 416,
+        "held_out_families": 21
       },
       "parent_curve_M": [
         1,
@@ -153,7 +158,7 @@
       "models": {
         "esm2": {
           "route": "esm2",
-          "rejection": false
+          "rejection": true
         },
         "direct_nca": {
           "route": "esm2__l2-frozen-nca",
@@ -220,7 +225,7 @@
       },
       "rejection95": {
         "size_inches": [
-          2.2,
+          3.4,
           6.1
         ],
         "axes_rect": [
@@ -274,5 +279,10 @@
         "PL": "#267530"
       }
     }
-  }
+  },
+  "external_embedding_roots": [
+    "/gpfs/research/rdf/zong/CAZy-Project/OOD2/embeddings/esm2",
+    "/gpfs/research/rdf/zong/CAZy-Project/OOD2/embeddings/l2_from_l1",
+    "/gpfs/research/rdf/zong/CAZy-Project/OOD2/embeddings/level2"
+  ]
 }

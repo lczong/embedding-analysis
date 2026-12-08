@@ -17,7 +17,7 @@ Shell 参数为 `CONFIG STEP [VERSION]`。这是多模型比较，不传单个 r
 | --- | --- | --- |
 | `metrics` | 原始 train/test/unseen embedding 和标签 | Parent support、rejection、bootstrap、配对表、k/M sensitivity |
 | `metric-plots` | 完成的 statistics 结果 | 6 张主结果 + 14 张 sensitivity |
-| `local` | 两个 NCA 模型的原始 train/unseen embedding 和标签 | 全量 train 代表、邻域名单、t-SNE/MDS 坐标和诊断 |
+| `local` | 启用 rejection 的模型的原始 train/unseen embedding 和标签 | 全量 train 代表、邻域名单、t-SNE/MDS 坐标和诊断 |
 | `local-plots` | 同一版本的 statistics 和 local 结果 | 21 张 t-SNE + 21 张 MDS，接受/拒绝标记与 statistics 一致 |
 | `gallery` | 已发布且哈希有效的图片 | 三个互相链接的图集、系统和 workflow RESULTS 索引 |
 | `all` | 上述原始输入 | 按 metrics → metric-plots → local → local-plots 执行 |
@@ -40,15 +40,15 @@ bash workflows/held-out.sh configs/cazy_held_out.json local-plots
 
 | 模型别名 | Repository route | 原生维度 | 分析 |
 | --- | --- | --- | --- |
-| `esm2` | `esm2` | 1280 | Parent support |
+| `esm2` | `esm2` | 1280 | Parent support、rejection、local |
 | `direct_nca` | `esm2__l2-frozen-nca` | 256 | Parent support、rejection、local |
 | `l1_conditioned_nca` | `esm2__l1-ft-ce__l2-frozen-nca` | 256 | Parent support、rejection、local |
 
-当前实现验证 CAZy 元数据字段 `sequence_id,cazy_class,cazy_family`。原始标签按 sequence ID 排序，保留原流程去除 `-new` 后缀的行为；embedding 必须与 metadata 的唯一 ID 集合完全一致。CSV 无表头，首列 ID，其余为向量。保留分块 CSV 读取、float32 行 L2 归一化、零范数/非有限值检查。输入路径遵守仓库 `data/` 软链接允许列表，输出始终限制在项目内。
+支持 CAZy 的 `sequence_id,cazy_class,cazy_family` 和 Peptidase 的 `sequence_id,peptidase_class,peptidase_family`。为兼容已有结果，内部表仍沿用 `cazy_class/cazy_family` 列名；Peptidase 中分别表示 catalytic type 和 family，原始字段映射写入审计配置。原始标签按 sequence ID 排序，保留原流程去除 `-new` 后缀的行为；embedding 必须与 metadata 的唯一 ID 集合完全一致。CSV 无表头，首列 ID，其余为向量。保留分块 CSV 读取、float32 行 L2 归一化、零范数/非有限值检查。输入路径遵守仓库 `data/` 软链接允许列表，输出始终限制在项目内。
 
 默认 train 为 92,416 条、416 个 known families；held-out 为 1,744 条、21 个 families。26,409 条独立 test 中，2 条非 known-family 样本排除，其余按 family 内 SHA256(seed TAB sequence ID) 排序，前 floor(n/2) 进入 calibration，共 13,105 条，剩余 13,302 条进入 known evaluation。校准不占用 train。
 
-两个 NCA 模型的 test embedding 位于各自 `data/cazy/embeddings/<route>/cazy_test.embeddings.csv`；test 标签为 `data/cazy/metadata/cazy_test.labels.tsv`。输入来源、源仓库提交和完整 SHA256 见 [held_out_SOURCE.json](../data/cazy/held_out_SOURCE.json)。Metadata 随 Git 保存，8 份 embedding 需在迁移机器时另行提供。当前不将 Peptidase 或其他 backbone 视为已支持的比较组。
+两个 NCA 模型的 test embedding 位于各自 `data/cazy/embeddings/<route>/cazy_test.embeddings.csv`；test 标签为 `data/cazy/metadata/cazy_test.labels.tsv`。输入来源、源仓库提交和完整 SHA256 见 [held_out_SOURCE.json](../data/cazy/held_out_SOURCE.json)。Metadata 随 Git 保存，每个系统的 9 份 embedding 需在迁移机器时另行提供。2026-12-02 输入来源和 SHA256 见 `data/<system>/held_out_inputs_20261202.json`；本机输入链接经 organized-v2 指向 OOD2/ProRes 的对应数据，允许列表限定到实际输入目录；迁移后可用普通文件替代。CAZy 原有 8 份 embedding 与原迁移记录逐一验证一致。
 
 | 参数 | 默认值 | 定义 |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ bash workflows/held-out.sh configs/cazy_held_out.json local-plots
 | `local.mds` | max_iter 500, eps 1e-6, seed 42 | 原生 Euclidean 距离、PCA init、metric MDS、n_init=1 |
 | `threads` / `query_batch_size` / `csv_chunk_size` | 4 / 256 / 2048 | 与源流程一致 |
 
-更换输入时应更新 `expected_counts`；显式空字典关闭固定数量约束，其余 ID、标签和泄漏校验仍然执行。Baseline 必须在模型顺序中位于 conditioned 之前。完整统计定义、family weighting、置信区间与距离解释见 [HELD_OUT_METHODS.md](HELD_OUT_METHODS.md)。
+更换输入时应更新 `expected_counts`；显式空字典关闭固定数量约束，其余 ID、标签和泄漏校验仍然执行。Baseline 必须在模型顺序中位于 conditioned 之前，二者均须启用 rejection；其他模型也可启用 rejection。完整统计定义、family weighting、置信区间与距离解释见 [HELD_OUT_METHODS.md](HELD_OUT_METHODS.md)。
 
 ## 输出与图集
 
@@ -102,7 +102,7 @@ held-out/
 
 六张主图为 `parent_support_bands.png`、`acceptance_rejection_full.png`、`acceptance_rejection_zoom.png`、`rejection95_errorbars.png`、`paired_family_effects.png`、`paired_absolute_values.png`。每组 sensitivity 有 6 张单参数图和 1 张总览；局部图每种方法 21 张，共 62 张 PNG。保留 Arial、300 dpi、画布尺寸、图内图例、family 顺序和配色。
 
-局部图使用各 known family 距均值最近的真实蛋白作为代表，按整个 held-out cohort 的平均距离选邻域；parent support 使用均值向量，两者不能互换。左右面板独立拟合，仅统一显示轴范围、刻度和单位长度，不做 Procrustes。实心/空心星形来自原生空间 rejection；t-SNE KDE 是样本密度第 30 百分位等高线，不是 rejection 边界。MDS 保存全体、held-out-involving 和 held-out-reference Stress-1。
+局部图使用各 known family 距均值最近的真实蛋白作为代表，按整个 held-out cohort 的平均距离选邻域；parent support 使用均值向量，两者不能互换。各模型面板独立拟合，仅统一显示轴范围、刻度和单位长度，不做 Procrustes。实心/空心星形来自原生空间 rejection；t-SNE KDE 是样本密度第 30 百分位等高线，不是 rejection 边界。MDS 保存全体、held-out-involving 和 held-out-reference Stress-1。
 
 ## 重跑与校验
 
@@ -121,3 +121,26 @@ PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 2026-11-26 迁移验收：从本仓库原始输入重新执行了完整统计计算与 84 组局部拟合。13 张主统计表和 12 份逐蛋白/邻居分数表的共有字段与原结果在 $10^{-12}$ 容差内一致；局部家族选择一致，84 组坐标的最大差为 0；62 张 PNG 全部逐像素一致。t-SNE KL 诊断的最大末位差为 $1.1921\times10^{-7}$，其迭代次数、坐标和图片不变，MDS stress 一致。距离缓存按当前源代码保存至第 50 个邻居；原存量分数文件只保留前 10 个邻居 ID，共有列已逐项比对。
 
 仓库 47 项测试全部通过。本机 macOS 验证使用 `TMPDIR=/private/tmp`，避免已有 `test_config` 的 `/var` 与 `/private/var` 别名比较问题；没有修改该测试或公共输入解析规则。源目录及 paper 文件均未修改。
+
+## 三路线与 Peptidase 扩展（2026-12-02）
+
+```bash
+bash workflows/held-out.sh configs/cazy_held_out.json all
+bash workflows/held-out.sh configs/peptidase_held_out.json all
+```
+
+两个配置均启用 ESM2 raw、Direct NCA、L1-conditioned NCA 的 parent support、test 校准 rejection、k/M sensitivity 表和 local t-SNE/MDS。每个 family 的局部图为三个模型横向拼接，所有模型的坐标范围一致。配对差值、配对绝对值和 sensitivity 配对图仍比较 Direct 与 L1-conditioned NCA；raw 的全部 sensitivity 数值在对应 CSV 中。旧的 raw 仅 parent-support 配置仍可使用。
+
+Peptidase 使用 157,161 条 train（259 families）、19,549 条独立 test、1,994 条 held-out（10 families）。test 按相同规则分为 9,722 条 calibration、9,827 条 known evaluation；没有非 known-family test。test 标签由 ProRes 的 `peptidase_protein_test.tsv` 的 classes/families 列导出。输出位于 `outputs/peptidase/held-out/`，局部图每种方法 10 张。CAZy 的 test 与划分保持不变，新增 raw test embedding 不从 shuffled 数据取值。
+
+### Slurm 续算局部图
+
+在仓库根目录提交（日志目录需先存在）：
+
+```bash
+mkdir -p outputs/handoff/held-out-slurm
+sbatch --job-name=cazy-held-out-local --mem=128G workflows/held-out.slurm cazy
+sbatch --job-name=peptidase-held-out-local --mem=64G workflows/held-out.slurm peptidase
+```
+
+脚本申请 4 CPU、48 小时，依次执行 local、local-plots、gallery；复用有效坐标缓存，保持完整邻域与原统计参数。已有 metrics 必须完整。完成后校验并打包 `outputs/handoff/<system>_held_out_all_figures.zip`（CAZy 62 张，Peptidase 40 张）。当前输入中最大的局部样本集为 CAZy 39,709、Peptidase 24,189；MDS 内存按样本数平方增长，不能用节点空闲内存代替 Slurm 作业内存配额。

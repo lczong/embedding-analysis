@@ -48,7 +48,7 @@ def load_config(path):
     comparison = config["comparison"]
     require(set(comparison) == {"baseline", "conditioned"}
             and len(set(comparison.values())) == 2, "Comparison must name two distinct models")
-    require(set(comparison.values()) == {m for m, s in config["models"].items() if s["rejection"]},
+    require(set(comparison.values()) <= {m for m, s in config["models"].items() if s["rejection"]},
             "Rejection models differ from comparison")
     for name in ["threads", "query_batch_size", "csv_chunk_size",
                  "parent_bootstrap_replicates", "rejection_bootstrap_replicates"]:
@@ -69,16 +69,18 @@ def repository_analysis(cfg):
     """Translate the repository's route names into the original paired-model contract."""
     from ...config import merge
 
-    require(cfg['system'] == 'cazy', 'Held-out currently supports the CAZy evaluation only')
+    require(cfg['system'] in ['cazy', 'peptidase'], 'Unsupported held-out system')
     require('held_out' in cfg['experiments'], 'Use a config with experiments.held_out')
     columns = cfg['metadata']
     require([columns[key] for key in ['id_column', 'class_column', 'family_column']]
-            == ['sequence_id', 'cazy_class', 'cazy_family'], 'Unsupported held-out metadata columns')
+            == ['sequence_id', f"{cfg['system']}_class", f"{cfg['system']}_family"],
+            'Unsupported held-out metadata columns')
     settings = cfg['experiments']['held_out']
     config = merge(json.loads(default_config('analysis.json').read_text()), settings)
     if 'expected_counts' in settings:
         config['expected_counts'] = copy.deepcopy(settings['expected_counts'])
     config['seed'] = cfg['seed']
+    config['metadata_columns'] = [columns[k] for k in ['id_column', 'class_column', 'family_column']]
     config['metadata'] = {role: columns['files'][source]
                           for role, source in [('train', 'train'), ('test', 'test'), ('held_out', 'unseen')]}
     config['models'] = {}

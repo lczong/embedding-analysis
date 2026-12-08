@@ -28,7 +28,7 @@ def analyze(config_path, data_root, output):
                                 mtime_ns=path.stat().st_mtime_ns)
         return path
 
-    metadata = {role: read_metadata(record(relative)) for role, relative in config["metadata"].items()}
+    metadata = {role: read_metadata(record(relative), config.get("metadata_columns")) for role, relative in config["metadata"].items()}
     manifest, roles = make_splits(metadata, config["seed"])
     counts = {**{key: len(frame) for key, frame in metadata.items()},
               **{key: len(frame) for key, frame in roles.items()},

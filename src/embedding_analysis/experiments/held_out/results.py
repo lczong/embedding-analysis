@@ -80,7 +80,7 @@ def validate_local_provenance(results):
     local_inputs = results.audit("local_inputs.json")
     roles = ["train", "held_out"]
     required = {config["metadata"][role] for role in roles}
-    for model in config["comparison"].values():
+    for model in [m for m, s in config["models"].items() if s["rejection"]]:
         required.update(config["models"][model]["embeddings"][role] for role in roles)
     require(set(local_inputs) == required, "Local/statistics input mappings differ; rerun matching stages")
     for relative in required:
@@ -91,8 +91,13 @@ def validate_local_provenance(results):
     if full_config.is_file():
         local = results.audit("local_analysis_config.json")
         require(local["comparison"] == config["comparison"], "Local/statistics model comparison differs")
+        require([m for m, s in local["models"].items() if s["rejection"]]
+                == [m for m, s in config["models"].items() if s["rejection"]],
+                "Local/statistics rejection models differ")
+        require(local.get("metadata_columns") == config.get("metadata_columns"),
+                "Local/statistics metadata columns differ")
         require(local["normalization"] == config["normalization"], "Local/statistics normalization differs")
-        for model in config["comparison"].values():
+        for model in [m for m, s in config["models"].items() if s["rejection"]]:
             require(local["models"][model]["dimension"] == config["models"][model]["dimension"],
                     f"Local/statistics dimension differs: {model}")
             for role in roles:

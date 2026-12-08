@@ -53,7 +53,7 @@ def tradeoff_curve(known, held, threshold):
 
 
 def calculate(scores, config, output):
-    models = [config["comparison"][k] for k in ["baseline", "conditioned"]]
+    models = [m for m, spec in config['models'].items() if spec['rejection']]
     target = config["calibration_target"]
     points, families, curves, fixed = [], [], [], {}
     for model in models:
@@ -80,10 +80,11 @@ def calculate(scores, config, output):
     for j, model in enumerate(models):
         points.loc[points.model.eq(model), ["ci_lo", "ci_hi"]] = interval(rates[:, j])
         points.loc[points.model.eq(model), ["threshold_ci_lo", "threshold_ci_hi"]] = interval(thresholds[:, j])
-    delta = fixed[models[1]] - fixed[models[0]]
-    lo, hi = interval(rates[:, 1] - rates[:, 0])
+    baseline, conditioned = [config["comparison"][k] for k in ["baseline", "conditioned"]]
+    delta = fixed[conditioned] - fixed[baseline]
+    lo, hi = interval(rates[:, models.index(conditioned)] - rates[:, models.index(baseline)])
     effects = pd.DataFrame([dict(mean=float(delta.mean()), ci_lo=float(lo), ci_hi=float(hi),
-                                 baseline=models[0], model=models[1], **sign_counts(delta))])
+                                 baseline=baseline, model=conditioned, **sign_counts(delta))])
     family = pd.concat(families, ignore_index=True)
     pd.concat(curves, ignore_index=True).to_csv(output / "tables/acceptance_rejection_curves.csv.gz", index=False)
     family.to_csv(output / "tables/rejection_per_family.csv", index=False)

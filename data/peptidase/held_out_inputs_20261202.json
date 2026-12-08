@@ -1,0 +1,77 @@
+{
+  "files": [
+    {
+      "path": "data/peptidase/metadata/peptidase_protein_train.metadata.tsv",
+      "source": "/gpfs/research/rdf/zong/CAZy-Project/embedding-analysis/data/peptidase/metadata/peptidase_protein_train.metadata.tsv",
+      "bytes": 4883042,
+      "sha256": "674a728246a5735d9dd20decb7948912e42adf6788bc0ee8ba13a777bd4d42c5"
+    },
+    {
+      "path": "data/peptidase/metadata/peptidase_protein_test.labels.tsv",
+      "source": "/gpfs/research/rdf/zong/CAZy-Project/embedding-analysis/data/peptidase/metadata/peptidase_protein_test.labels.tsv",
+      "bytes": 332585,
+      "sha256": "712893491a7662dd20b1c896a9f3f9f5430cfd945741341ad1ab56cbe09965ff"
+    },
+    {
+      "path": "data/peptidase/metadata/peptidase_protein_unseen.metadata.tsv",
+      "source": "/gpfs/research/rdf/zong/CAZy-Project/embedding-analysis/data/peptidase/metadata/peptidase_protein_unseen.metadata.tsv",
+      "bytes": 62327,
+      "sha256": "555788ebb9f560b07ea089bb51ac2469d613daa8d602062eb9a87a585e9bb94c"
+    },
+    {
+      "path": "data/peptidase/embeddings/esm2/peptidase_protein_train.embeddings.csv",
+      "source": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/esm2/peptidase_protein_train/peptidase_protein_train.embeddings.csv",
+      "bytes": 4150281363,
+      "sha256": "ed9d7c0507684d06ae282bc8119ebcd01b4a294045beb5dd14e015b5c08132f9"
+    },
+    {
+      "path": "data/peptidase/embeddings/esm2/peptidase_protein_test.embeddings.csv",
+      "source": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/esm2/peptidase_protein_test/peptidase_protein_test.embeddings.csv",
+      "bytes": 516242206,
+      "sha256": "f37ab6770ef2044af9ecc35a36068c7bd62f8d30d2ee793d806b36e65c832937"
+    },
+    {
+      "path": "data/peptidase/embeddings/esm2/unseen_protein.embeddings.csv",
+      "source": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/esm2/unseen_protein/unseen_protein.embeddings.csv",
+      "bytes": 52684178,
+      "sha256": "0891277e2435ad7b15e6c7ac8a159b14c0907179363e321e6f83e1b8dfbec18e"
+    },
+    {
+      "path": "data/peptidase/embeddings/esm2__l2-frozen-nca/peptidase_protein_train.embeddings.csv",
+      "source": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/level2/peptidase_protein_train.embeddings.csv",
+      "bytes": 466246460,
+      "sha256": "27d018584717911046afaec4878d72fe3bb287fd73da60fac12ba154d8c62653"
+    },
+    {
+      "path": "data/peptidase/embeddings/esm2__l2-frozen-nca/peptidase_protein_test.embeddings.csv",
+      "source": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/level2/peptidase_protein_test.embeddings.csv",
+      "bytes": 58001974,
+      "sha256": "70535b4835ffcd45decfee0c89582fcb16cee0fc9d7197011d967aa72e4a41d0"
+    },
+    {
+      "path": "data/peptidase/embeddings/esm2__l2-frozen-nca/unseen_protein.embeddings.csv",
+      "source": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/level2/unseen_protein.embeddings.csv",
+      "bytes": 5916175,
+      "sha256": "2dcd7663d857572cb56de54f9cd15e43764730a01a39b29cc107bf3214c88555"
+    },
+    {
+      "path": "data/peptidase/embeddings/esm2__l1-ft-ce__l2-frozen-nca/peptidase_protein_train.embeddings.csv",
+      "source": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/level2_from_l1/peptidase_protein_train.embeddings.csv",
+      "bytes": 465843406,
+      "sha256": "826745242d2a535fc4796c67585c2e1cf36b40732c7ffb3e4792bcce45f9c280"
+    },
+    {
+      "path": "data/peptidase/embeddings/esm2__l1-ft-ce__l2-frozen-nca/peptidase_protein_test.embeddings.csv",
+      "source": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/level2_from_l1/peptidase_protein_test.embeddings.csv",
+      "bytes": 57948898,
+      "sha256": "8e53270f1dd47bf9970cfd19dfda4d544c3976aebf4a466b3a0e05e717a6cc8e"
+    },
+    {
+      "path": "data/peptidase/embeddings/esm2__l1-ft-ce__l2-frozen-nca/unseen_protein.embeddings.csv",
+      "source": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/embeddings/level2_from_l1/unseen_protein.embeddings.csv",
+      "bytes": 5906369,
+      "sha256": "2a371ef2326b5b022a4e6adb1f36ab42813c8adfea6f1ce3e8de4d348d0b73aa"
+    }
+  ],
+  "test_label_source": "/gpfs/research/rdf/zong/CAZy-Project/ProRes/peptidase/data/train/peptidase_protein_test.tsv"
+}

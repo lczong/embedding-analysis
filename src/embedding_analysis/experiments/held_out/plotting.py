@@ -15,7 +15,7 @@ def plot_all(output, style_path, *, destination=None):
     results = Results(output, "statistics")
     config = results.audit("analysis_config.json")
     model_order = list(config["models"])
-    nca = [config["comparison"][k] for k in ["baseline", "conditioned"]]
+    nca = [m for m, spec in config['models'].items() if spec['rejection']]
     figures = destination / "figures"
     figures.mkdir(parents=True, exist_ok=True)
     import matplotlib
@@ -118,8 +118,9 @@ def plot_all(output, style_path, *, destination=None):
         ax.annotate(f"{mean:.2f}", (i, mean), xytext=(-6 if i == 0 else 6, 0),
                     textcoords="offset points", ha="right" if i == 0 else "left", va="center",
                     fontsize=9, color=s["color"])
-    ax.set(xlim=(-.9, 1.9), ylim=(0, 102), yticks=np.arange(0, 101, 20),
-           xticks=[0, 1], xticklabels=["Direct\nL2 NCA", "L1-cond.\nL2 NCA"])
+    ax.set(xlim=(-.9, len(nca)-.1), ylim=(0, 102), yticks=np.arange(0, 101, 20),
+           xticks=list(range(len(nca))),
+           xticklabels=[{"direct_nca": "Direct\nL2 NCA", "l1_conditioned_nca": "L1-cond.\nL2 NCA"}.get(m, style["models"][m]["label"]) for m in nca])
     ax.tick_params(axis="x", length=0, pad=9, labelsize=9)
     labels(ax, "", "Held-out rejection (%)")
     fig.legend(handles=handles(nca, markers_only=True), loc="upper center", bbox_to_anchor=(.51, .995),

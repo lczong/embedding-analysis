@@ -32,7 +32,7 @@ For 95% pointwise intervals, draw 21 family indices with replacement 50,000 time
 
 ## Rejection score and calibration
 
-For the two NCA models, use exact `faiss.IndexFlatL2` search with float32 normalized embeddings, all 92,416 training proteins, and Euclidean distances obtained by square-rooting nonnegative squared distances. The rejection score is the distance to the kth training protein, with $k=10$:
+For every rejection-enabled model (now ESM2 raw and both NCA routes), use exact `faiss.IndexFlatL2` search with float32 normalized embeddings, the full training reference (92,416 CAZy or 157,161 Peptidase proteins), and Euclidean distances obtained by square-rooting nonnegative squared distances. The rejection score is the distance to the kth training protein, with $k=10$:
 
 $$
 s_k(x)=\|\tilde z_x-\tilde z_{(k)}\|_2.
@@ -52,7 +52,7 @@ $$
 R(\tau)=\frac{1}{F}\sum_f\frac{1}{n_f}\sum_{x\in f}\mathbf 1\{s_k(x)>\tau\}.
 $$
 
-The calibration target is 95%; observed independent evaluation acceptance need not equal 95%, and need not be identical between the two models. No threshold is selected from held-out or evaluation outcomes. Original ESM2 is not evaluated for rejection because an unshuffled known-test embedding input is not supplied.
+The calibration target is 95%; observed independent evaluation acceptance need not equal 95%, and need not be identical across models. No threshold is selected from held-out or evaluation outcomes. ESM2 raw is also evaluated using its independent, unshuffled test embeddings; each model receives its own calibration threshold.
 
 ## Acceptance–rejection curves
 
@@ -67,7 +67,7 @@ Use 2,000 paired resamples with a fresh NumPy default RNG seeded at 42. Calibrat
 1. Resample calibration protein IDs with replacement within each calibration family, retaining each family's sample count. Share the sampled IDs across models.
 2. Recompute each model's global protein-weighted 95% threshold with the same `higher` convention.
 3. Compute the rejection rate of every held-out family at the new threshold.
-4. Sample 21 held-out families with replacement in lexical family order, using the same family sample for both models; average their rejection rates.
+4. Sample 21 held-out families with replacement in lexical family order, using the same family sample for all models; average their rejection rates.
 
 Report percentile 95% intervals for each model and for the paired difference. Points are original estimates, not bootstrap means. Calibration and held-out resampling use the stated order each replicate, making RNG consumption reproducible. No additional within-held-out-family protein sampling occurs. These intervals condition on trained models, training references, and calibration-family identities and counts; they do not account for retraining or sequence-cluster dependence.
 
@@ -90,3 +90,7 @@ Parent 计算网格为 $M=1,3,5,10,15,20,50$，原三模型曲线仍显示 $1,3,
 代表为完整 train 家族内距算术均值最近的真实蛋白；不是 parent support 使用的均值向量。
 选中家族的全部 train 和全部 held-out 蛋白参与独立拟合。共用轴范围是显示设置，
 不改变原始坐标，也不意味着独立 t-SNE 的二维距离可直接跨模型解释。
+
+## Peptidase extension
+
+The same protocol applies to catalytic type/family labels: 259 known families, 10 held-out families (1,994 proteins), and 19,549 independent test proteins split into 9,722 calibration and 9,827 known evaluation proteins. Replace CAZy cohort sizes above with these counts. All three models receive rejection and local analyses. Paired contrasts remain L1-conditioned minus Direct NCA; adding raw does not redefine that contrast. Local figures have one panel per rejection-enabled model, with a common display range within each held-out family.

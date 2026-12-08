@@ -18,10 +18,12 @@ def resolve_input(config, data_root, relative):
     return path
 
 
-def read_metadata(path):
+def read_metadata(path, columns=None):
     frame = pd.read_csv(path, sep="\t", dtype=str)
-    require(set(COLUMNS).issubset(frame), f"Missing metadata columns: {path}")
-    frame = frame[COLUMNS].copy()
+    columns = columns or COLUMNS
+    require(set(columns).issubset(frame), f"Missing metadata columns: {path}")
+    # Keep the established result schema for backward-compatible caches/tables.
+    frame = frame[columns].rename(columns=dict(zip(columns, COLUMNS))).copy()
     require(not frame.isna().any().any(), f"Missing labels: {path}")
     require(frame.sequence_id.is_unique, f"Duplicate metadata IDs: {path}")
     for column in ["cazy_class", "cazy_family"]:
