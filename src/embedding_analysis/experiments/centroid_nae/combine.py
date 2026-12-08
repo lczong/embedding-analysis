@@ -5,8 +5,8 @@ import numpy as np
 import pandas as pd
 
 from ..held_out.bootstrap import sign_counts
-from ..held_out.validation import digest, require, write_json
-from .compute import REPOSITORY
+from ..held_out.validation import digest, require, versions, write_json
+from .compute import REPOSITORY, git_state
 
 TOLERANCE = 1e-12
 
@@ -43,6 +43,7 @@ def family_table(config, system):
     counts = protein[['family', 'class_candidates']].drop_duplicates()
     table = table.merge(counts.rename(columns=dict(class_candidates='class_train_protein_count')),
                         on='family', validate='one_to_one')
+    table['class_train_protein_count'] = table.class_train_protein_count.astype(int)
     table.insert(0, 'system', system)
     columns = [(f'centroid_raw_support_size{size}', held, 'raw'), (f'centroid_nae_size{size}', held, 'nae')]
     for k in config['protein_ks']:
@@ -176,7 +177,9 @@ def run(config):
         sources = [Path(config['protein_nae_root']) / system / f'{n}.csv' for n in ['per_family', 'summary', 'paired_effects']]
         sources += [Path(config['systems'][system]['formal_results']) / f'{n}.csv'
                     for n in ['rejection_per_family', 'parent_per_family', 'parent_summary', 'parent_paired_effects']]
-        write_json(root / 'artifacts/combine_inputs.json', {str(p): digest(p) for p in sources})
+        write_json(root / 'combine_manifest.json', dict(
+            git=git_state(), versions=versions(), rows=dict(held_out_family_combined=len(table)),
+            inputs=[dict(path=str(p), bytes=p.stat().st_size, mtime_ns=p.stat().st_mtime_ns, sha256=digest(p)) for p in sources]))
     combined = pd.concat(tables, ignore_index=True)
     combined.to_csv(roots['cazy'] / 'tables/held_out_family_combined_all_systems.csv', index=False)
     print(checks.groupby(['system', 'anchor']).passed.agg(['sum', 'size']).to_string())
