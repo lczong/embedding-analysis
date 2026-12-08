@@ -1,0 +1,178 @@
+{
+  "purpose": "Pilot 2026-12-08 P2: calibrated reference coverage on boundary probes and held-out families",
+  "project_root": "/gpfs/research/rdf/zong/CAZy-Project",
+  "output_root": "/gpfs/research/rdf/zong/CAZy-Project/embedding-analysis/outputs/{system}/_versions/pilot_20261208_p2",
+  "formal_root": "/gpfs/research/rdf/zong/CAZy-Project/embedding-analysis/outputs/{system}/held-out",
+  "held_out_inputs": "/gpfs/research/rdf/zong/CAZy-Project/embedding-analysis/data/{system}/held_out_inputs_20261202.json",
+  "registry": "protein-embedding-resolution-dev/configs/embeddings/registry_v2.json",
+  "embedding_root": "protein-embedding-resolution-dev/runs/embeddings/organized-v2",
+  "registry_model": "esm2-650m",
+  "seed": 42,
+  "ks": [
+    10,
+    50
+  ],
+  "primary_k": 10,
+  "calibration_target": 0.95,
+  "bootstrap_replicates": 2000,
+  "csv_chunk_size": 2048,
+  "query_batch_size": 256,
+  "lof": {
+    "floor_quantile": 0.01,
+    "floor_minimum": 0.001,
+    "sensitivity_quantiles": [
+      0.0,
+      0.001,
+      0.05
+    ],
+    "rationale": "Fixed before results. Denominator = max(mean neighbor LOO distance, floor). floor = max(1e-3, 1st percentile of strictly positive float64 train LOO d_k), per space and k, train only. Quantile 0 in the sensitivity grid means the 1e-3 minimum alone."
+  },
+  "preprocessing": {
+    "normalize": "l2",
+    "fit_on": "train",
+    "n_components": 100
+  },
+  "boundary": {
+    "target_size": 3145,
+    "distance": "euclidean",
+    "chunk_size": 512
+  },
+  "comparisons": {
+    "boundary": [
+      [
+        "L0",
+        "L1"
+      ],
+      [
+        "L0",
+        "Original L2"
+      ]
+    ],
+    "held_out": [
+      "L1-conditioned",
+      "Direct"
+    ]
+  },
+  "spaces": {
+    "ESM2-650M": {
+      "route": "esm2",
+      "registry_route": "raw",
+      "dimension": 1280,
+      "held_out_model": "esm2"
+    },
+    "L0": {
+      "route": "esm2__l0-ft-ce",
+      "registry_route": "l0-ft-ce",
+      "dimension": 1280
+    },
+    "L1": {
+      "route": "esm2__l1-ft-ce",
+      "registry_route": "l1-ft-ce",
+      "dimension": 1280
+    },
+    "Original L2": {
+      "route": "esm2__l2-ft-ce",
+      "registry_route": "l2-ft-ce",
+      "dimension": 1280
+    },
+    "Direct": {
+      "route": "esm2__l2-frozen-nca",
+      "registry_route": "l2-proj-nca",
+      "dimension": 256,
+      "held_out_model": "direct_nca"
+    },
+    "L1-conditioned": {
+      "route": "esm2__l1-ft-ce__l2-frozen-nca",
+      "registry_route": "l1-ft-ce__l2-proj-nca",
+      "dimension": 256,
+      "held_out_model": "l1_conditioned_nca"
+    }
+  },
+  "systems": {
+    "cazy": {
+      "metadata_columns": [
+        "sequence_id",
+        "cazy_class",
+        "cazy_family"
+      ],
+      "metadata": {
+        "train": "data/cazy/metadata/cazy_train.metadata.tsv",
+        "test": "data/cazy/metadata/cazy_test.labels.tsv",
+        "held_out": "data/cazy/metadata/cazy_unseen.metadata.tsv"
+      },
+      "datasets": {
+        "train": "train/positive.embeddings.csv",
+        "test": "test/positive.embeddings.csv",
+        "held_out": "probes/cazy_unseen.embeddings.csv",
+        "ood": "test/negative.embeddings.csv",
+        "shuffled": "probes/cazy_test-shuffled.embeddings.csv",
+        "idr": "probes/DisProt_cluster100_rep_seq_min21.embeddings.csv"
+      },
+      "dataset_overrides": {
+        "ESM2-650M": {
+          "held_out": "probes/cazy_unseen_esm.embeddings.csv"
+        }
+      },
+      "expected_counts": {
+        "train": 92416,
+        "test": 26409,
+        "held_out": 1744,
+        "calibration": 13105,
+        "known_evaluation": 13302,
+        "known_families": 416,
+        "held_out_families": 21,
+        "ood": 23421,
+        "shuffled": 26409,
+        "idr": 3145
+      },
+      "highlight_families": [
+        "GH4",
+        "GH141",
+        "GT100",
+        "GH159",
+        "GT13"
+      ]
+    },
+    "peptidase": {
+      "metadata_columns": [
+        "sequence_id",
+        "peptidase_class",
+        "peptidase_family"
+      ],
+      "metadata": {
+        "train": "data/peptidase/metadata/peptidase_protein_train.metadata.tsv",
+        "test": "data/peptidase/metadata/peptidase_protein_test.labels.tsv",
+        "held_out": "data/peptidase/metadata/peptidase_protein_unseen.metadata.tsv"
+      },
+      "datasets": {
+        "train": "train/positive.embeddings.csv",
+        "test": "test/positive.embeddings.csv",
+        "held_out": "probes/unseen_protein.embeddings.csv",
+        "ood": "probes/non-peptidase-test_protein.embeddings.csv",
+        "shuffled": "probes/peptidase-shuffled_protein.embeddings.csv",
+        "idr": "probes/disprot_protein.embeddings.csv",
+        "ood_alternate": "test/negative.embeddings.csv"
+      },
+      "dataset_note": "ood uses non-peptidase-test_protein (float32 inference, like train/test). The registry's preferred test/negative export of L1 and Original L2, and its L1-conditioned projection, comes from a later BF16 run; it is scored only as ood_alternate.",
+      "expected_counts": {
+        "train": 157161,
+        "test": 19549,
+        "held_out": 1994,
+        "calibration": 9722,
+        "known_evaluation": 9827,
+        "known_families": 259,
+        "held_out_families": 10,
+        "ood": 11081,
+        "shuffled": 19549,
+        "idr": 3145,
+        "ood_alternate": 11081
+      },
+      "highlight_families": [
+        "A32",
+        "C18",
+        "M09",
+        "M76"
+      ]
+    }
+  }
+}
