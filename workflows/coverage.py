@@ -11,7 +11,7 @@ from embedding_analysis.experiments.coverage import config as settings
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('step', choices=['sample', 'space', 'summary'])
+    parser.add_argument('step', choices=['sample', 'space', 'summary', 'diagnose'])
     parser.add_argument('--config', type=Path, default=ROOT / 'configs/rejection_coverage_pilot.json')
     parser.add_argument('--system', choices=['cazy', 'peptidase'])
     parser.add_argument('--space')
@@ -28,6 +28,9 @@ if __name__ == '__main__':
     elif args.step == 'sample':
         from embedding_analysis.experiments.coverage.compute import sample
         sample(config, args.system)
+    elif args.step == 'diagnose':
+        from embedding_analysis.experiments.coverage.diagnose import run
+        run(config, args.system, args.threads)
     else:
         from embedding_analysis.experiments.coverage.compute import run
         run(config, args.system, args.space, args.threads)
