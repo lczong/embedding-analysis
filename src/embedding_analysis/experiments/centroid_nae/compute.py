@@ -2,13 +2,13 @@
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import time
 
+import numpy as np
 import pandas as pd
 
-from ..held_out.data import normalized_embeddings, read_metadata
+from ..held_out.data import read_metadata
 from ..held_out.parent_support import centroids
 from ..held_out.validation import digest, require, source_manifest, versions, write_json
 from .metrics import (class_breakdown, held_out_per_family, held_out_scores, paired_effects,
@@ -54,15 +54,40 @@ def registry_files(path, system):
 
 
 def labels(path, system):
-    frame = read_metadata(path, ['sequence_id', f'{system}_class', f'{system}_family'])
-    return frame  # standard held-out schema: sequence_id, cazy_class, cazy_family
+    """Standard held-out schema: sequence_id, cazy_class, cazy_family, in lexical ID order."""
+    return read_metadata(path, ['sequence_id', f'{system}_class', f'{system}_family'])
+
+
+def load_normalized(path, ids, dimension, chunk_size=2048, tolerance=1e-5):
+    """Same float32 row-L2 arithmetic as held_out.data.normalized_embeddings, aligned by ID.
+
+    That loader asserts unit norms to 1e-6 in float32, which rounding alone exceeds in the
+    1280d fine-tuned spaces (1.4e-6). Here the deviation is measured in float64 and returned.
+    """
+    values, expected = np.empty((len(ids), dimension), dtype=np.float32), pd.Index(ids)
+    seen, deviation = np.zeros(len(ids), dtype=bool), 0.
+    for frame in pd.read_csv(path, header=None, chunksize=chunk_size):
+        names = frame.iloc[:, 0].astype(str)
+        positions = expected.get_indexer(names)
+        require(names.is_unique and (positions >= 0).all() and not seen[positions].any(),
+                f'Duplicate or unexpected IDs in {path}')
+        x = frame.iloc[:, 1:].to_numpy(dtype=np.float32)
+        require(x.shape[1] == dimension and np.isfinite(x).all(), f'Invalid embedding values: {path}')
+        norms = np.linalg.norm(x, axis=1, keepdims=True)
+        require((norms > 0).all(), f'Zero norm embedding: {path}')
+        x /= norms
+        deviation = max(deviation, float(np.abs(np.linalg.norm(x.astype(np.float64), axis=1) - 1).max()))
+        values[positions], seen[positions] = x, True
+    require(seen.all(), f'Embedding file is missing {int((~seen).sum())} IDs: {path}')
+    require(deviation < tolerance, f'Normalization failed: {path}')
+    return values, deviation
 
 
 def run(config, system):
     settings = config['systems'][system]
     output = Path(settings['output_root'])
     require(not (output / 'manifest.json').exists(), f'Refusing to overwrite completed output: {output}')
-    for name in ['tables', 'artifacts', 'cache']:
+    for name in ['tables', 'artifacts']:
         (output / name).mkdir(parents=True, exist_ok=True)
     started, sizes = time.monotonic(), config['neighborhood_sizes']
     git = git_state()
@@ -82,9 +107,9 @@ def run(config, system):
         roles = ['train'] + (['held_out'] if space in config['held_out_spaces'] else [])
         for role in roles:
             record = input_record(source[role], hashes, registered)
-            inputs.append(dict(space=space, role=role, **record))
-            arrays[role], _ = normalized_embeddings(source[role], train if role == 'train' else held, dimension,
-                                                    output / 'cache' / f'{space}.{role}.npy', record['sha256'])
+            ids = (train if role == 'train' else held).sequence_id
+            arrays[role], deviation = load_normalized(source[role], ids, dimension)
+            inputs.append(dict(space=space, role=role, rows=len(ids), max_unit_norm_deviation=deviation, **record))
         centers, known = centroids(arrays['train'], train)
         known = known.rename(columns=dict(cazy_family='family', cazy_class='family_class', n_reference='n_train'))
         train_frames.append(train_scores(centers, known, sizes).assign(space=space))
@@ -94,11 +119,8 @@ def run(config, system):
             held_frames.append(held_out_per_family(scores).assign(space=space))
         print(f'{system} {space}: done at {time.monotonic() - started:.0f}s', flush=True)
         del arrays
-        shutil.rmtree(output / 'cache')
-        (output / 'cache').mkdir()
     write_tables(config, output, pd.concat(train_frames, ignore_index=True), pd.concat(held_frames, ignore_index=True))
     pd.concat(query_frames, ignore_index=True).to_csv(output / 'artifacts/held_out_centroid_per_query.csv.gz', index=False)
-    shutil.rmtree(output / 'cache')
     class_sizes = known.family_class.value_counts().sort_index()
     write_json(output / 'manifest.json', dict(
         system=system, config=config, git=git, versions=versions(), host=os.uname().nodename,

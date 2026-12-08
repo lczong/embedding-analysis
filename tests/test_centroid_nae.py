@@ -1,6 +1,7 @@
 """Centroid NAE: formula, candidate definitions, tie rule and paired family statistics."""
 import importlib.util
 import os
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -8,10 +9,12 @@ import numpy as np
 import pandas as pd
 
 from embedding_analysis.experiments.centroid.metrics import centroid_metrics
+from embedding_analysis.experiments.centroid_nae.compute import load_normalized
 from embedding_analysis.experiments.centroid_nae.metrics import (
     attainable_excess, class_breakdown, held_out_scores, held_out_per_family,
     paired_effects, summarize, train_scores)
 from embedding_analysis.experiments.centroid_nae.combine import direction_changes, verdict
+from embedding_analysis.experiments.held_out.data import normalized_embeddings
 
 # Read-only cross-check against the NAE repository when it is checked out alongside.
 NAE_SCORING = Path(os.environ.get('NAE_SCORING_PATH', Path(__file__).resolve().parents[2]
@@ -110,6 +113,24 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(family.loc['n', ['n_proteins', 'raw', 'nae']].tolist(), [2, .5, 0])
         with self.assertRaisesRegex(ValueError, 'occurs in train'):
             held_out_scores(np.zeros((3, 1)), held.assign(family='a'), centers, known, [2])
+
+
+class LoaderTests(unittest.TestCase):
+    def test_aligned_and_identical_to_held_out_loader(self):
+        x = np.random.default_rng(0).normal(size=(7, 5))
+        meta = pd.DataFrame(dict(sequence_id=list('abcdefg')))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'x.csv'
+            order = [3, 1, 6, 0, 2, 5, 4]
+            pd.DataFrame(x[order], index=meta.sequence_id[order]).to_csv(path, header=False)
+            ours, deviation = load_normalized(path, meta.sequence_id, 5, chunk_size=3)
+            theirs, _ = normalized_embeddings(path, meta, 5, Path(directory) / 'c.npy', 'h', chunk_size=3)
+            np.testing.assert_array_equal(ours, np.array(theirs))
+            np.testing.assert_allclose(ours, x / np.linalg.norm(x, axis=1, keepdims=True), atol=1e-6)
+            self.assertLess(deviation, 1e-6)
+            for ids in [list('abcdefgh'), list('abcdef')]:
+                with self.assertRaises(ValueError):
+                    load_normalized(path, ids, 5)
 
 
 class StatisticsTests(unittest.TestCase):
