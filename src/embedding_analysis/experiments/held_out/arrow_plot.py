@@ -14,11 +14,19 @@ from matplotlib.patches import FancyArrowPatch
 from .config import load_style
 from .plot_common import configure_font, paired_family_order, save_figure
 from .results import Results
-from .validation import digest, write_json
+from .validation import digest, require, write_json
 
 FORMATS = ("pdf", "svg")
 CIRCLE = 5.2  # open start marker diameter, points
 HEAD = "-|>,head_length=.42,head_width=.2"
+# Optional `arrow_color: "direction"` style: colour by the direction of the shift instead of the
+# parent class. R95 losses smaller than TOLERANCE_PP still count as keeping isolation.
+TOLERANCE_PP = 5
+DIRECTION = {  # key: (arrow colour, label colour, legend text)
+    "gain": ("#D1495B", "#B83246", "ΔNAE > 0, ΔR95 ≥ −5 pp"),
+    "trade": ("#4E79A7", "#3B6390", "ΔNAE > 0, ΔR95 < −5 pp"),
+    "none": ("#C4C4C4", "#8A8A8A", "ΔNAE ≤ 0"),
+}
 
 
 def limits(values, low, high, pad):
@@ -27,18 +35,27 @@ def limits(values, low, high, pad):
     return floor - pad, high + pad
 
 
+def direction(data):
+    """gain / trade / none for each family, from the centroid NAE and R95 shifts."""
+    nae = data.conditioned_centroid_nae - data.direct_centroid_nae
+    r95 = (data.conditioned_rejection - data.direct_rejection) * 100
+    return np.where(nae <= 0, "none", np.where(r95 >= -TOLERANCE_PP, "gain", "trade"))
+
+
+def arrow(ax, a, b, color, lw=1.3, largest=13, zorder=3):
+    length = np.linalg.norm(ax.transData.transform(b) - ax.transData.transform(a)) * 72 / ax.figure.dpi
+    ax.add_patch(FancyArrowPatch(a, b, arrowstyle=HEAD, mutation_scale=min(largest, max(7, length*.8)),
+                                 color=color, lw=lw, shrinkA=min(CIRCLE/2, length*.3), shrinkB=0,
+                                 zorder=zorder, joinstyle="miter", capstyle="butt"))
+
+
 def draw_arrows(ax, data, ycol, scale, colors):
+    """`colors` holds one arrow colour per family row."""
     start = data[["direct_centroid_nae", f"direct_{ycol}"]].to_numpy(float) * [1, scale]
     end = data[["conditioned_centroid_nae", f"conditioned_{ycol}"]].to_numpy(float) * [1, scale]
-    pixels = np.linalg.norm(ax.transData.transform(end) - ax.transData.transform(start), axis=1)
-    points = pixels * 72 / ax.figure.dpi
-    for a, b, length, cls in zip(start, end, points, data.cazy_class):
-        ax.add_patch(FancyArrowPatch(a, b, arrowstyle=HEAD,
-                                     mutation_scale=min(13, max(7, length*.8)), color=colors[cls], lw=1.3,
-                                     shrinkA=min(CIRCLE/2, length*.3), shrinkB=0, zorder=3,
-                                     joinstyle="miter", capstyle="butt"))
-    ax.scatter(*start.T, s=CIRCLE**2, facecolors="white", edgecolors=data.cazy_class.map(colors),
-               linewidths=1.2, zorder=4)
+    for a, b, color in zip(start, end, colors):
+        arrow(ax, a, b, color)
+    ax.scatter(*start.T, s=CIRCLE**2, facecolors="white", edgecolors=list(colors), linewidths=1.2, zorder=4)
     return start, end
 
 
@@ -89,13 +106,16 @@ def free_positions(sizes, start, end, frame, unit):
 
 
 def label_families(ax, data, start, end, colors):
-    """Label every family beside its arrow; adjustText resolves any remaining text overlap."""
+    """Label every family beside its arrow; adjustText resolves any remaining text overlap.
+
+    `colors` holds one label colour per family row.
+    """
     renderer = ax.figure.canvas.get_renderer()
     unit = ax.figure.dpi/72
     to_pixels, to_data = ax.transData.transform, ax.transData.inverted().transform
-    texts = [ax.text(*anchor, family, fontsize=8, color=colors[cls], ha="center", va="center", zorder=6,
+    texts = [ax.text(*anchor, family, fontsize=8, color=color, ha="center", va="center", zorder=6,
                      path_effects=[pe.withStroke(linewidth=1.6, foreground="white", alpha=.9)])
-             for anchor, family, cls in zip((start+end)/2, data.cazy_family, data.cazy_class)]
+             for anchor, family, color in zip((start+end)/2, data.cazy_family, colors)]
     sizes = np.array([[box.width, box.height] for box in [t.get_window_extent(renderer) for t in texts]])
     a, b = to_pixels(start), to_pixels(end)
     centers, ink = free_positions(sizes, a, b, ax.get_window_extent(renderer), unit)
@@ -142,13 +162,24 @@ def plot_arrows(output, style_path, *, destination=None):
     data = paired_family_order(results.csv("tables/paired_family_effects.csv"), style["class_order"])
     configure_font(style["font"])
     plt.rcParams.update({"pdf.fonttype": 42, "svg.fonttype": "none", "svg.hashsalt": "held-out-arrows"})
-    colors, models = style["class_colors"], style["models"]
-    label_colors = style["class_label_colors"]
+    models = style["models"]
+    mode = style.get("arrow_color", "class")
+    require(mode in ["class", "direction"], f"Unknown arrow_color: {mode}")
+    if mode == "class":
+        colors = data.cazy_class.map(style["class_colors"]).to_numpy()
+        label_colors = data.cazy_class.map(style["class_label_colors"]).to_numpy()
+    else:
+        kind = direction(data)
+        colors = np.array([DIRECTION[k][0] for k in kind])
+        label_colors = np.array([DIRECTION[k][1] for k in kind])
+        counts = {k: int((kind == k).sum()) for k in DIRECTION}
     baseline, conditioned = [models[config["comparison"][key]]["label"] for key in ["baseline", "conditioned"]]
     exports = []
-    for ycol, scale, ylabel, pad, stem in [
-            ("rejection", 100, "Held-out rejection $R_{95}$ (%)", 4, "arrows_centroid_nae_rejection95"),
-            ("nie", 1, f"Mean NIE (k={config['rejection_k']})", .06, "arrows_centroid_nae_mean_nie")]:
+    panels = [("rejection", 100, "Held-out rejection $R_{95}$ (%)", 4, "arrows_centroid_nae_rejection95"),
+              ("nie", 1, f"Mean NIE (k={config['rejection_k']})", .06, "arrows_centroid_nae_mean_nie")]
+    if mode == "direction":  # the rule is defined on R95, so only that panel is drawn
+        panels = [(*panels[0][:4], panels[0][4] + "_direction")]
+    for ycol, scale, ylabel, pad, stem in panels:
         fig = plt.figure(figsize=(6.8, 6.9))
         ax = fig.add_axes([.12, .09, .85, .81])
         x = data[["direct_centroid_nae", "conditioned_centroid_nae"]].to_numpy()
@@ -172,18 +203,35 @@ def plot_arrows(output, style_path, *, destination=None):
         fig.canvas.draw()
         start, end = draw_arrows(ax, data, ycol, scale, colors)
         texts, hidden = label_families(ax, data, start, end, label_colors)
-        present = [c for c in style["class_order"] if c in set(data.cazy_class)]
+        extra = {}
+        if mode == "direction":
+            # Family-equal macro mean, drawn over the families.
+            arrow(ax, start.mean(0), end.mean(0), "black", lw=2.2, largest=16, zorder=5)
+            ax.scatter(*start.mean(0), s=(CIRCLE+1.5)**2, facecolors="white", edgecolors="black",
+                       linewidths=1.6, zorder=5)
+            extra = dict(arrow_color=mode, tolerance_pp=TOLERANCE_PP, direction_counts=counts,
+                         macro_mean=dict(start=start.mean(0).tolist(), end=end.mean(0).tolist()))
         fig.legend(handles=[Line2D([], [], marker="o", ls="none", markerfacecolor="white", markeredgecolor="#444444",
                                    markeredgewidth=1.2, ms=CIRCLE+.6, label=baseline),
                             FancyArrowPatch((0, 0), (1, 0), color="#444444", label=conditioned)],
                    handler_map={FancyArrowPatch: HandlerPatch(patch_func=legend_arrow)},
                    loc="upper center", bbox_to_anchor=(.545, .995), ncol=2, frameon=False, fontsize=10)
-        fig.legend(handles=[Line2D([], [], color=colors[c], lw=3, label=c) for c in present],
-                   loc="upper center", bbox_to_anchor=(.545, .95), ncol=len(present), frameon=False,
-                   fontsize=9.5, handlelength=1.1, columnspacing=1.4)
+        if mode == "class":
+            present = [c for c in style["class_order"] if c in set(data.cazy_class)]
+            fig.legend(handles=[Line2D([], [], color=style["class_colors"][c], lw=3, label=c) for c in present],
+                       loc="upper center", bbox_to_anchor=(.545, .95), ncol=len(present), frameon=False,
+                       fontsize=9.5, handlelength=1.1, columnspacing=1.4)
+        else:
+            fig.legend(handles=[Line2D([], [], color=color, lw=3, label=f"{text} ({counts[k]})")
+                                for k, (color, _, text) in DIRECTION.items()]
+                       + [FancyArrowPatch((0, 0), (1, 0), color="black", lw=2.2, label="Family macro mean")],
+                       handler_map={FancyArrowPatch: HandlerPatch(patch_func=legend_arrow)},
+                       loc="upper center", bbox_to_anchor=(.545, .955), ncol=2, frameon=False,
+                       fontsize=9, handlelength=1.6, columnspacing=1.6)
         overlaps = label_overlaps(texts, fig.canvas.get_renderer())
         exports.append(save_figure(fig, destination, f"figures/{stem}.png", style["dpi"], formats=FORMATS,
-                                   n_families=len(data), overlapping_labels=overlaps, labels_on_arrows=hidden))
+                                   n_families=len(data), overlapping_labels=overlaps, labels_on_arrows=hidden,
+                                   **extra))
         if overlaps or hidden:
             print(f"Crowded family labels in {stem}: overlaps {overlaps}, on arrows {hidden}", flush=True)
     write_json(destination / "artifacts/audit/arrow_figure_manifest.json",

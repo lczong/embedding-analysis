@@ -104,9 +104,17 @@ held-out/
 
 11 张主图：
 
-- `centroid_nae_bands.png`、`acceptance_rejection_{full,zoom}.png`、`rejection95_errorbars.png`、`nie_mean_errorbars.png`；
+- `centroid_nae_bands`、`acceptance_rejection_{full,zoom}`（另有 PDF、SVG）、`rejection95_errorbars.png`、`nie_mean_errorbars.png`；
 - `paired_family_effects.png`、`paired_absolute_values.png`（右侧为 R95）及同名 `_nie` 版（右侧为 mean NIE，家族顺序相同）；
 - `arrows_centroid_nae_rejection95`、`arrows_centroid_nae_mean_nie`（另有 PDF、SVG）：每个家族一条从 Direct（空心圆）到 L1-conditioned（箭头）的箭头。
+
+样式中 `parent_label` 是图例和注释里父层级的名称（默认 `Parent class`，Peptidase 配置为 `Catalytic type`）。`arrow_color` 默认 `class`（按父类着色）；设为 `direction` 时只画 R95 版 `arrows_centroid_nae_rejection95_direction`：ΔNAE > 0 且 ΔR95 ≥ −5 pp 为红，ΔNAE > 0 且 ΔR95 < −5 pp 为蓝，ΔNAE ≤ 0 为浅灰，黑色箭头为家族等权宏平均。该样式不在默认 workflow 中，需另指定输出目录渲染，例如：
+
+```bash
+PYTHONPATH=src .venv/bin/python -c "import json; from embedding_analysis.experiments.held_out.arrow_plot import plot_arrows; \
+s = json.load(open('configs/cazy_held_out.json'))['plot']['held_out']; s['arrow_color'] = 'direction'; \
+plot_arrows('outputs/cazy/held-out', s, destination='outputs/cazy/_versions/arrow_direction')"
+```
 
 三组 sensitivity（rejection、NIE、质心 NAE）各有 6 张单参数图和 1 张总览；局部图每种方法 21 张，CAZy 共 74 张 PNG。
 

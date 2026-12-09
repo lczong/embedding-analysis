@@ -8,6 +8,9 @@ from .results import Results
 from .validation import digest, write_json
 
 
+VECTOR = ("pdf", "svg")  # main curves are also placed in assembled figures
+
+
 def nae_limits(lowest):
     """Chance (0) to 1, extended downwards only when an interval goes below chance."""
     return (min(0., np.floor((lowest-.02)*10)/10) if lowest < 0 else 0., 1.02)
@@ -32,7 +35,8 @@ def plot_all(output, style_path, *, destination=None):
 
     font_path = configure_font(style["font"])
     plt.rcParams.update({"font.size": 11, "axes.linewidth": .8,
-                         "figure.facecolor": "white", "axes.facecolor": "white"})
+                         "figure.facecolor": "white", "axes.facecolor": "white",
+                         "pdf.fonttype": 42, "svg.fonttype": "none", "svg.hashsalt": "held-out-curves"})
     def table(name):
         return results.csv(f"tables/{name}")
 
@@ -74,8 +78,8 @@ def plot_all(output, style_path, *, destination=None):
         axis_style(ax)
         return fig, ax
 
-    def save(fig, stem, square_axes=None):
-        exports.append(save_figure(fig, destination, f"figures/{stem}.png", style["dpi"], square_axes))
+    def save(fig, stem, square_axes=None, formats=()):
+        exports.append(save_figure(fig, destination, f"figures/{stem}.png", style["dpi"], square_axes, formats=formats))
 
     fig, ax = panel("centroid_nae")
     sizes = config.get("parent_curve_M", config["parent_M"])
@@ -93,7 +97,7 @@ def plot_all(output, style_path, *, destination=None):
     labels(ax, "Number of nearest family centroids (M)", "Family-centroid NAE")
     fig.legend(handles=handles(model_order), loc="upper center", bbox_to_anchor=(.53, .995),
                ncol=3, frameon=False, fontsize=style["legend_fontsize"], handlelength=2, columnspacing=1.4)
-    save(fig, "centroid_nae_bands")
+    save(fig, "centroid_nae_bands", formats=VECTOR)
 
     for xmin, stem in [(0, "acceptance_rejection_full"), (90, "acceptance_rejection_zoom")]:
         fig, ax = panel("acceptance_rejection")
@@ -114,10 +118,11 @@ def plot_all(output, style_path, *, destination=None):
         # Near 95% acceptance the weakest curve runs along the bottom, so the zoom legend goes on top.
         ax.legend(handles=handles(nca, auc=True), loc="upper right" if xmin else "lower left",
                   bbox_to_anchor=(1., 1.) if xmin else (.02, .025),
-                  frameon=bool(xmin), facecolor="white", edgecolor="none", framealpha=.96,
+                  frameon=bool(xmin), facecolor="white", edgecolor="#D0D0D0", framealpha=.92,
+                  fancybox=True, borderpad=.6,
                   fontsize=8, handlelength=1.6, handletextpad=.5,
                   title="Full-range AUROC; family-mean NIE" if xmin else None, title_fontsize=8)
-        save(fig, stem, square_axes=ax)
+        save(fig, stem, square_axes=ax, formats=VECTOR)
 
     def errorbars(table, columns, scale, fmt, ylabel, stem):
         fig, ax = panel("rejection95")
@@ -208,7 +213,7 @@ def plot_all(output, style_path, *, destination=None):
                    frameon=False, fontsize=10.5, columnspacing=1.8)
         fig.legend(handles=[Patch(facecolor=style["class_colors"][c], label=c) for c in present],
                    loc="upper center", bbox_to_anchor=(.62, .95), ncol=len(present), frameon=False, fontsize=9,
-                   title="Parent class", title_fontsize=9, handlelength=1.3)
+                   title=style["parent_label"], title_fontsize=9, handlelength=1.3)
         save(fig, stem)
 
     write_json(destination / "artifacts/audit/plotting_config.json", style)

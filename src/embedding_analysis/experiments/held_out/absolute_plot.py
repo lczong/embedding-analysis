@@ -114,7 +114,7 @@ def plot_absolute(output, style_path, *, destination=None):
             panels[size] = data
         note = {'rejection': f"Each k and model independently calibrated to {config['calibration_target']:.0%} known acceptance.",
                 'nie': 'Each k and model ranked against its own known calibration distances; 0 = median known protein.',
-                'centroid_nae': '0 = chance, 1 = the maximum attainable for the parent class at this M; scores are not clipped.'}[metric]
+                'centroid_nae': f"0 = chance, 1 = the maximum attainable for the {style['parent_label'].lower()} at this M; scores are not clipped."}[metric]
         low = axis_floor(metric, *panels.values())  # one axis for every size
         for size,data in panels.items():
             fig,ax = plt.subplots(figsize=(9,11))
