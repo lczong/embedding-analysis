@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import pandas as pd
 
-from . import parent_support, paired_effects, rejection
+from . import centroid_nae, paired_effects, rejection
 from .config import load_config
 from .results import statistics_paths, write_manifest
 from .data import COLUMNS, normalized_embeddings, read_metadata, resolve_input
@@ -48,8 +48,8 @@ def analyze(config_path, data_root, output):
             arrays[role], bindings[role] = normalized_embeddings(
                 path, metadata[role], spec["dimension"], output / f"artifacts/cache/{model}/{role}.npy",
                 inputs[relative]["sha256"], config["csv_chunk_size"])
-        print(f"Calculating centroid support: {model}", flush=True)
-        parents.append(parent_support.calculate_model(model, metadata["train"], metadata["held_out"],
+        print(f"Calculating centroid NAE: {model}", flush=True)
+        parents.append(centroid_nae.calculate_model(model, metadata["train"], metadata["held_out"],
                         arrays["train"], arrays["held_out"], config["parent_M"], output))
         if spec["rejection"]:
             score_tables[model] = {}
@@ -82,8 +82,8 @@ def analyze(config_path, data_root, output):
             del index
         del arrays
     parent_family = pd.concat(parents, ignore_index=True)
-    print("Summarizing support with paired family bootstrap", flush=True)
-    _, parent_effects = parent_support.summarize(parent_family, config, output)
+    print("Summarizing centroid NAE with paired family bootstrap", flush=True)
+    _, parent_effects = centroid_nae.summarize(parent_family, config, output)
     print("Calculating rejection curves and calibration-inclusive intervals", flush=True)
     rejection_family, points, rejection_effects = rejection.calculate(score_tables, config, output)
     paired_effects.calculate(parent_family, parent_effects, rejection_family, rejection_effects, config, output)

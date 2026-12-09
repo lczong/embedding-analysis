@@ -22,7 +22,7 @@ $$
 
 ## Held-out family
 
-原 unseen workflow 已由独立的 held-out family evaluation 替代。完整 train 生成 known-family 均值质心并提供蛋白 kNN reference；held-out 在 float32 L2 归一化后的原生 embedding 空间计算 parent support 和 rejection。校准来自独立 test 的确定性划分，不从 train 扣除。保留配对 bootstrap、k/M sensitivity 和独立局部 sklearn t-SNE/MDS。完整统计定义见 [HELD_OUT_METHODS.md](HELD_OUT_METHODS.md)。
+原 unseen workflow 已由独立的 held-out family evaluation 替代。完整 train 生成 known-family 均值质心并提供蛋白 kNN reference；held-out 在 float32 L2 归一化后的原生 embedding 空间计算 family-centroid NAE 和 rejection。校准来自独立 test 的确定性划分，不从 train 扣除。保留配对 bootstrap、k/M sensitivity 和独立局部 sklearn t-SNE/MDS。完整统计定义见 [HELD_OUT_METHODS.md](HELD_OUT_METHODS.md)。
 
 ## Family centroid
 
@@ -40,8 +40,8 @@ PCA 实验共用 openTSNE（PCA initialization，250/500 iterations）和 umap-l
 
 ## Centroid 逐点 bootstrap 区间
 
-对每个 k 的逐 family purity，按 family 有放回抽取与原 family 数相同的查询样本，
-计算等权均值。默认重复 2,000 次，随机种子来自 `seed`（默认 42），
+对每个 k 的逐 family NAE，按 family 有放回抽取与原 family 数相同的查询样本，
+计算等权均值。默认重复 50,000 次，随机种子来自 `seed`（默认 42），
 取均值分布的 2.5% 和 97.5% 分位数作为逐点 95% percentile bootstrap 区间。
 同一路线的所有 k 共用重采样索引，不按 class 分层。
 

@@ -44,7 +44,7 @@
         15
       ],
       "bootstrap": {
-        "n_resamples": 2000
+        "n_resamples": 50000
       }
     }
   },

@@ -5,7 +5,7 @@ import pandas as pd
 
 from embedding_analysis.experiments.held_out.bootstrap import calibration_family_bootstrap, family_draws, summarize_family
 from embedding_analysis.experiments.held_out.neighbors import centroid_neighbors, protein_index, protein_neighbors
-from embedding_analysis.experiments.held_out.parent_support import centroids, score_support
+from embedding_analysis.experiments.held_out.centroid_nae import centroids, score_queries
 from embedding_analysis.experiments.held_out.rejection import tradeoff_curve, weighted_cdf
 from embedding_analysis.experiments.held_out.splits import make_splits
 
@@ -40,9 +40,12 @@ class StatisticsTests(unittest.TestCase):
         np.testing.assert_allclose(centers, [[.5, .5], [-1, 0]])
         held = meta(["q1", "q2"], ["H", "H"], ["P", "P"])
         order, _ = centroid_neighbors(np.array([[1., 0.], [-1., 0.]], np.float32), centers, 2)
-        scores = score_support(held, known.cazy_class, order, [1, 2])
+        scores = score_queries(held, known.cazy_class, order, [1, 2])
         np.testing.assert_array_equal(scores.support_M1, [1, 0])
         np.testing.assert_array_equal(scores.support_M2, [.5, .5])
+        # N=2, M_parent=1: h=1 -> 1, h=0 -> -1; M=2 takes every candidate and is undefined.
+        np.testing.assert_array_equal(scores.nae_M1, [1, -1])
+        self.assertTrue(scores.nae_M2.isna().all())
 
     def test_centroid_tie_uses_stable_family_order(self):
         order, _ = centroid_neighbors(np.array([[0., 0.]]), np.array([[1., 0.], [-1., 0.]]), 2)

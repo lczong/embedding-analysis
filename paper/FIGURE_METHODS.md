@@ -33,14 +33,15 @@ L0/L1/L2 的 CE 对照是各自从 ESM2 出发的路线，不应写成 ESM2 → 
 
 `frozen-nca` 的名称及 performance 报告说明可确认 frozen MLP + SGD 路线，但本绘图仓库不提供完整训练实现；冻结哪些层、MLP 结构、损失、优化器参数、训练轮数和 embedding pooling 等仍需引用训练仓库。
 
-CAZy 的 L1 使用 class；peptidase 的对应生物学表述为 catalytic type。底层字段仍叫 `class_label`。图中某些共用指标保留 `Class purity` 或 `Class` 轴标签，caption 中应说明 peptidase 的 class 指 type。没有针对 peptidase clan 的独立数据分析 panel。
+CAZy 的 L1 使用 class；peptidase 的对应生物学表述为 catalytic type。底层字段仍叫 `class_label`。图中某些共用指标保留 `Class` 轴标签，caption 中应说明 peptidase 的 class 指 type。没有针对 peptidase clan 的独立数据分析 panel。
 
 ### 1.2 四种不能混写的空间
 
 | 用途 | 数据与空间 | 是否在二维图上算指标 |
 | --- | --- | --- |
 | Binary t-SNE | 目标和 non-target train 联合 L2 normalization → PCA100 → t-SNE | 仅展示，不计算 silhouette |
-| Overview / Boundary / Multilabel / Centroid | 各 route 的目标 train 拟合 L2 normalization + PCA100；其他角色用同一变换 | silhouette、BA、centroid purity 在 PCA100 中计算 |
+| Overview / Boundary / Multilabel | 各 route 的目标 train 拟合 L2 normalization + PCA100；其他角色用同一变换 | silhouette、BA 在 PCA100 中计算 |
+| Family centroid | 逐序列 L2 归一化的原生空间，无 PCA | family-centroid NAE 在原生空间计算 |
 | Test performance | 报告中的原始 embedding、精确 Euclidean 1-NN，无额外 normalization / PCA | 否 |
 | NAE | 外部 NAE 结果快照，版本 `nae_v2_attainable_excess`、train、$k=50$ | 本仓库只绘制导入的曲线和均值，不重新找邻居 |
 
@@ -48,11 +49,11 @@ CAZy 的 L1 使用 class；peptidase 的对应生物学表述为 catalytic type�
 
 ### 1.3 图例、编号和统计单位
 
-- 散点通常每点一条序列；centroid purity 的单位是 family centroid，不是序列。
+- 散点通常每点一条序列；centroid NAE 的单位是 family centroid，不是序列。
 - 彩色 class/type 来自 metadata；family 图仍按 class/type 着色，文字标注 family。
 - workflow 产物是分析输入，paper renderer 选择并重绘；`paper/assemble.py` 再组合主图、独立 legend 与手动示意图。
 - a/b/c 等 panel 字母由拼版代码添加，独立子图不包含这些字母。
-- 图中没有 bootstrap CI、重复训练误差条或显著性检验。矩阵上的星号表示列最大值，不能写成统计显著性。
+- 除 Figure 5 d/j 的 bootstrap 阴影外，图中没有 CI；没有重复训练误差条或显著性检验。矩阵上的星号表示列最大值，不能写成统计显著性。
 
 ## 2. Figure 2：CAZy 层级分辨率
 
@@ -259,14 +260,13 @@ L0/L1/L2，各 role 3,145 条分数，合计 28,305 条记录。以全部 peptid
 
 `esm2__l1-ft-ce__l2-frozen-nca`，同一套 train 与标注规则；单独拟合该路线的 PCA/t-SNE。右下角 L1-conditioned L2 NCA。b/c 的二维坐标不是联合嵌入。
 
-### d：CAZy family-centroid kNN class purity
+### d：CAZy family-centroid NAE（class）
 
 - 对照 ESM2、Direct L2 NCA、L1-conditioned L2 NCA。
-- 各 route 在目标 train 的 PCA100 中计算 family centroid；仅保留至少五条序列的 family。
-- 当前每 route 为 359 个 family centroid，覆盖 92,281 条序列。
-- $k=1,3,5,7,9$，Euclidean 最近邻；排除 centroid 自身。纵轴为相同 class 邻居比例，再对所有 family 等权平均。
-- 每个 family 权重相同，不按 family 序列数量加权；连线仅连接离散 $k$ 的结果，不代表拟合趋势或训练轨迹。
-- 灰圆 ESM2、粉方块 Direct、红三角 conditioned。compact y 轴从 0.55 起，不从零起；没有 CI。
+- 逐序列 L2 归一化的原生空间（1280d / 256d），不做 PCA；全部 416 个 train family，92,416 条序列。
+- 固定 $k=1,3,5,10,15$，Euclidean 最近邻，排除自身；0 为随机期望，1 为可达最大值，family 等权平均。
+- 阴影为 50,000 次 family bootstrap 的逐点 95% 区间（seed 42），不含训练或近邻图的不确定性。
+- 灰圆 ESM2、粉方块 Direct、红三角 conditioned。y 轴 0–1.02，与 j 相同。
 
 ### e：CAZy L2 test performance
 
@@ -290,9 +290,9 @@ ESM2：88.07 / 66.67；Direct NCA：95.20 / 84.24；conditioned NCA：96.55 / 85
 
 `esm2__l1-ft-ce__l2-frozen-nca`，157,161 条 train，处理同 h。不是 Figure 4 i 的 Boundary UMAP。
 
-### j：Peptidase family-centroid kNN type purity
+### j：Peptidase family-centroid NAE（catalytic type）
 
-同 d 的三模型、阈值和 $k$。每 route 保留 222 个 family centroid，覆盖 157,079 条 train 序列。虽然轴标签为 Class purity，此处 class 指 catalytic type。当前 compact y 轴下限约 0.3829，与 d 的下限不同，跨系统比较应读数值，不能仅比较曲线高度。
+同 d 的三模型、空间、$k$、区间和 y 轴；全部 259 个 train family，157,161 条序列。
 
 ### k：Peptidase L2 test performance
 
@@ -427,16 +427,17 @@ $$
 
 Mean matrix 使用 `viridis_r`，每块图的颜色下/上界分别为显示均值向外取整到 0.05；不跨块共用色标。每列最大值用 `np.argmax` 选出；若精确并列，仅按行顺序标记首个，不代表显著性或稳定性。
 
-### 6.7 Family-centroid kNN purity
+### 6.7 Family-centroid NAE
 
-代码：[centroid/metrics.py](../src/embedding_analysis/experiments/centroid/metrics.py)。family 内类别必须一致；保留 $n_f\ge5$ 的 train family，在 route 的 PCA100 中计算：
+代码：[centroid/metrics.py](../src/embedding_analysis/experiments/centroid/metrics.py)。family 内类别必须一致；保留全部 train family，在逐序列 L2 归一化的原生空间计算：
 
 $$
-\mu_f=\frac{1}{n_f}\sum_{i\in f}x_i,\qquad
-P(k)=\frac{1}{F}\sum_{f=1}^{F}\frac{1}{k}\sum_{g\in N_k(f)}\mathbf1[c_g=c_f].
+\mu_f=\frac{1}{n_f}\sum_{i\in f}\tilde x_i,\quad
+h_f=\sum_{g\in N_k(f)}\mathbf1[c_g=c_f],\quad
+\mathrm{NAE}_f=\frac{(F-1)h_f-kM_f}{(F-1)\min(k,M_f)-kM_f}.
 $$
 
-$N_k(f)$ 使用 family centroid 的 Euclidean 最近邻，按索引排除自身，避免重合坐标时误排除其他 family。无二次 centroid normalization。每个 family 权重相同，无 train/test 预测任务、无错误率估计和置信区间。
+$M_f$ 为其余 family 中同 class 的个数。公式与蛋白级 NAE 相同，查询和候选换为 family 质心。$N_k(f)$ 按索引排除自身，距离并列时按 family 名字典序；质心不二次归一化。每个 family 权重相同，负值不截断。
 
 ### 6.8 视觉参数与拼版
 
@@ -466,7 +467,7 @@ $N_k(f)$ 使用 family centroid 的 Euclidean 最近邻，按索引排除自身�
 
 ### Figure 5
 
-**Comparison of direct and Level-1-conditioned Level-2 NCA representations.** (a) Schematic of the representation-training routes. (b,c) CAZyme training-set t-SNE visualizations for direct and L1-conditioned L2 NCA, colored by class and annotated by family. (d) Same-class nearest-neighbor purity among family centroids, comparing ESM2 and the two NCA representations. Families with at least five training sequences are included and contribute equally. (e) Known-family test accuracy and macro-F1 from 1-nearest-neighbor classification. (f) NAE survival for family agreement and class agreement across families; endpoint annotations indicate the NAE = 1 fraction. (g) Mean NAE for these relations. (h–m) Corresponding analyses for peptidases, using catalytic type in place of CAZy class. Centroid-neighbor metrics are computed in PCA100 at k = 1, 3, 5, 7 and 9; NAE uses the imported train-cohort results at k = 50. Purity axes have nonzero lower limits. Heatmap highlights mark column maxima rather than significance, and each heatmap uses its own color scale.
+**Comparison of direct and Level-1-conditioned Level-2 NCA representations.** (a) Schematic of the representation-training routes. (b,c) CAZyme training-set t-SNE visualizations for direct and L1-conditioned L2 NCA, colored by class and annotated by family. (d) Family-centroid NAE for class, comparing ESM2 and the two NCA representations. All 416 training families contribute equally; shading connects pointwise 95% intervals from 50,000 family resamples. (e) Known-family test accuracy and macro-F1 from 1-nearest-neighbor classification. (f) NAE survival for family agreement and class agreement across families; endpoint annotations indicate the NAE = 1 fraction. (g) Mean NAE for these relations. (h–m) Corresponding analyses for peptidases, using catalytic type in place of CAZy class. Family-centroid NAE is computed in the L2-normalized native space at k = 1, 3, 5, 10 and 15; NAE uses the imported train-cohort results at k = 50. For NAE, 0 is the chance expectation and 1 the attainable maximum. Heatmap highlights mark column maxima rather than significance, and each heatmap uses its own color scale.
 
 ### Methods 英文段落素材
 
@@ -500,7 +501,7 @@ $N_k(f)$ 使用 family centroid 的 Euclidean 最近邻，按索引排除自身�
 | “NAE 被限制在 [−1,1]” | 只是 survival 显示范围；负分与均值不截断 |
 | “同色代表同 NAE” | 不同矩阵色标独立 |
 | “星号表示 p < 0.05” | 仅列最大值 |
-| “purity 按序列数加权” | family 等权 |
+| “centroid NAE 按序列数加权” | family 等权 |
 | “箱线图须表示最小/最大或 CI” | 1.5 IQR 约定 |
 | “FT classifier performance” | 当前柱图是 embedding 1-NN，无分类头 |
 
@@ -514,7 +515,7 @@ $N_k(f)$ 使用 family centroid 的 Euclidean 最近邻，按索引排除自身�
 | Boundary 背景与轮廓、箱线风格 | `experiments/boundary/plotting.py` |
 | 多标签散点与 marginal KDE | `experiments/multilabel/spatial.py` |
 | BA violin | `experiments/multilabel/plotting.py:draw_summary` |
-| centroid purity | `experiments/centroid/plotting.py:draw_purity_compact` |
+| centroid NAE | `experiments/centroid/plotting.py:draw_nae_compact` |
 | 性能柱图 | `experiments/performance/plotting.py` |
 | NAE 标题、曲线、端点、矩阵 | `experiments/nae/plotting.py` |
 | 整页位置、统一 scale、panel 字母 | `paper/layouts/figures2-5.json` 与 `paper/assemble.py` |
@@ -603,11 +604,11 @@ $N_k(f)$ 使用 family centroid 的 Euclidean 最近邻，按索引排除自身�
 | --- | --- | --- |
 | b | overview_families | `outputs/cazy/overview/artifacts/esm2__l2-frozen-nca/tsne` |
 | c | overview_families | `outputs/cazy/overview/artifacts/esm2__l1-ft-ce__l2-frozen-nca/tsne` |
-| d | centroid_purity | `outputs/cazy/centroid/artifacts/summary/tables` |
+| d | centroid_nae | `outputs/cazy/centroid/artifacts/summary/tables` |
 | e | performance | `outputs/cazy/performance/artifacts/summary/tables` |
 | h | overview_families | `outputs/peptidase/overview/artifacts/esm2__l2-frozen-nca/tsne` |
 | i | overview_families | `outputs/peptidase/overview/artifacts/esm2__l1-ft-ce__l2-frozen-nca/tsne` |
-| j | centroid_purity | `outputs/peptidase/centroid/artifacts/summary/tables` |
+| j | centroid_nae | `outputs/peptidase/centroid/artifacts/summary/tables` |
 | k | performance | `outputs/peptidase/performance/artifacts/summary/tables` |
 | f | nae_survival | `outputs/cazy/nae/artifacts/summary/tables` |
 | g_standard | nae_matrix | `outputs/cazy/nae/artifacts/summary/tables` |
@@ -616,25 +617,25 @@ $N_k(f)$ 使用 family centroid 的 Euclidean 最近邻，按索引排除自身�
 | m_standard | nae_matrix | `outputs/peptidase/nae/artifacts/summary/tables` |
 | m_transition | nae_matrix | `outputs/peptidase/nae/artifacts/summary/tables` |
 
-### 9.2 Family-centroid purity 数值
+### 9.2 Family-centroid NAE 数值
 
-每行以 family 为单位等权平均，无误差条。
+family 等权平均，括号内为 50,000 次 family bootstrap 的 95% 区间。
 
 #### cazy
 
-| 模型 | k=1 | k=3 | k=5 | k=7 | k=9 |
+| 模型 | k=1 | k=3 | k=5 | k=10 | k=15 |
 | --- | --- | --- | --- | --- | --- |
-| ESM2 | 0.715877 | 0.688022 | 0.651253 | 0.627537 | 0.605076 |
-| Direct L2 NCA | 0.888579 | 0.850511 | 0.823955 | 0.791484 | 0.758898 |
-| L1-conditioned L2 NCA | 0.994429 | 0.991643 | 0.991086 | 0.982889 | 0.971526 |
+| ESM2 | 0.667 (0.609–0.725) | 0.585 (0.538–0.631) | 0.538 (0.495–0.580) | 0.472 (0.435–0.509) | 0.426 (0.392–0.459) |
+| Direct L2 NCA | 0.852 (0.812–0.891) | 0.801 (0.767–0.834) | 0.749 (0.714–0.783) | 0.653 (0.620–0.686) | 0.583 (0.551–0.613) |
+| L1-conditioned L2 NCA | 0.988 (0.974–0.997) | 0.986 (0.975–0.994) | 0.981 (0.970–0.991) | 0.958 (0.945–0.969) | 0.929 (0.913–0.943) |
 
 #### peptidase
 
-| 模型 | k=1 | k=3 | k=5 | k=7 | k=9 |
+| 模型 | k=1 | k=3 | k=5 | k=10 | k=15 |
 | --- | --- | --- | --- | --- | --- |
-| ESM2 | 0.522523 | 0.474474 | 0.453153 | 0.428571 | 0.412913 |
-| Direct L2 NCA | 0.743243 | 0.662162 | 0.609009 | 0.580438 | 0.548048 |
-| L1-conditioned L2 NCA | 0.968468 | 0.953453 | 0.931532 | 0.914414 | 0.903403 |
+| ESM2 | 0.385 (0.302–0.466) | 0.362 (0.307–0.418) | 0.312 (0.264–0.361) | 0.248 (0.208–0.288) | 0.214 (0.179–0.249) |
+| Direct L2 NCA | 0.647 (0.574–0.719) | 0.555 (0.500–0.609) | 0.510 (0.461–0.559) | 0.408 (0.364–0.451) | 0.343 (0.307–0.381) |
+| L1-conditioned L2 NCA | 0.933 (0.897–0.966) | 0.914 (0.884–0.942) | 0.899 (0.870–0.926) | 0.875 (0.849–0.899) | 0.851 (0.826–0.874) |
 
 ### 9.3 NAE survival 的当前满分比例
 

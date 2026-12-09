@@ -8,6 +8,11 @@ from .results import Results
 from .validation import digest, write_json
 
 
+def nae_limits(lowest):
+    """Chance (0) to 1, extended downwards only when an interval goes below chance."""
+    return (min(0., np.floor((lowest-.02)*10)/10) if lowest < 0 else 0., 1.02)
+
+
 def plot_all(output, style_path, *, destination=None):
     output = Path(output).resolve()
     destination = Path(destination or output)
@@ -31,7 +36,7 @@ def plot_all(output, style_path, *, destination=None):
     def table(name):
         return results.csv(f"tables/{name}")
 
-    summary = table("parent_summary.csv")
+    summary = table("centroid_nae_summary.csv")
     curves = table("acceptance_rejection_curves.csv.gz")
     points = table("rejection_operating_points.csv").set_index("model").loc[nca]
     effects = table("paired_family_effects.csv")
@@ -71,7 +76,7 @@ def plot_all(output, style_path, *, destination=None):
     def save(fig, stem, square_axes=None):
         exports.append(save_figure(fig, destination, f"figures/{stem}.png", style["dpi"], square_axes))
 
-    fig, ax = panel("parent_support")
+    fig, ax = panel("centroid_nae")
     sizes = config.get("parent_curve_M", config["parent_M"])
     for model in model_order:
         s = style["models"][model]
@@ -80,11 +85,14 @@ def plot_all(output, style_path, *, destination=None):
         ax.plot(sizes, rows["mean"], color=s["color"], marker=s["marker"], lw=2, ms=7,
                 markeredgecolor="white", markeredgewidth=.6)
     ax.set(xlim=(min(sizes)-.75, max(sizes)+.75), xticks=sizes,
-           ylim=(0, 1.02), yticks=np.arange(0, 1.01, .2))
-    labels(ax, "Number of nearest family centroids (M)", "Parent support")
+           yticks=np.arange(-1, 1.01, .2).round(1))
+    ax.set_ylim(nae_limits(summary[summary.M.isin(sizes)].ci_lo.min()))
+    if ax.get_ylim()[0] < 0:
+        ax.axhline(0, color="#999999", ls="--", lw=.9, zorder=0)
+    labels(ax, "Number of nearest family centroids (M)", "Family-centroid NAE")
     fig.legend(handles=handles(model_order), loc="upper center", bbox_to_anchor=(.53, .995),
                ncol=3, frameon=False, fontsize=style["legend_fontsize"], handlelength=2, columnspacing=1.4)
-    save(fig, "parent_support_bands")
+    save(fig, "centroid_nae_bands")
 
     for xmin, stem in [(0, "acceptance_rejection_full"), (90, "acceptance_rejection_zoom")]:
         fig, ax = panel("acceptance_rejection")
@@ -134,20 +142,21 @@ def plot_all(output, style_path, *, destination=None):
     fig.subplots_adjust(left=s["left"], right=s["right"], bottom=s["bottom"], top=s["top"], wspace=.16)
     y = np.arange(1, len(effects)+1)
     colors = style["effect_colors"]
-    for ax, metric, xlabel in zip(axes, ["delta_parent_support", "delta_rejection"],
-                                 ["Δ parent support (pp)", "Δ held-out rejection (pp)"]):
+    for ax, metric, xlabel, scale in zip(axes, ["delta_centroid_nae", "delta_rejection"],
+                                         [f"Δ family-centroid NAE (M={config['paired_parent_M']})", "Δ held-out rejection (pp)"], [1, 100]):
         axis_style(ax, "x")
-        values = effects[metric].to_numpy()*100
+        values = effects[metric].to_numpy()*scale
         signs = np.where(values > 1e-10, colors["positive"], np.where(values < -1e-10, colors["negative"], colors["zero"]))
-        mean, low, high = paired_summary.loc[metric, ["mean", "ci_lo", "ci_hi"]].to_numpy(float)*100
+        mean, low, high = paired_summary.loc[metric, ["mean", "ci_lo", "ci_hi"]].to_numpy(float)*scale
         ax.axhspan(-.5, .5, color="#F4F4F4", zorder=-2)
         ax.axvline(0, color="#999999", ls="--", lw=.9, zorder=0)
         ax.hlines(y, 0, values, color=signs, alpha=.5, lw=1.1)
         ax.scatter(values, y, c=signs, s=28, edgecolor="white", linewidth=.6, zorder=3)
         ax.errorbar(mean, 0, xerr=[[mean-low], [high-mean]], fmt="D", color="#333333", ms=6,
                      markeredgecolor="white", markeredgewidth=.6, elinewidth=1.3, capsize=3)
-        ax.annotate(f"{mean:+.2f}", (mean, 0), xytext=(5, -12), textcoords="offset points", fontsize=9)
-        ax.set(xlim=(-100, 100), xticks=[-100, -50, 0, 50, 100])
+        ax.annotate(f"{mean:+.3f}" if scale == 1 else f"{mean:+.2f}", (high, 0), xytext=(6, 0), textcoords="offset points", va="center", fontsize=9)
+        bound = scale if np.abs(values).max() <= scale else np.ceil(np.abs(values).max()/scale*5)/5*scale
+        ax.set(xlim=(-bound, bound), xticks=np.array([-1, -.5, 0, .5, 1])*scale)
         ax.set_xlabel(xlabel, fontsize=12, labelpad=9)
         ax.tick_params(axis="y", length=0, labelsize=10)
         ax.axhline(.5, color="#cccccc", lw=.7)

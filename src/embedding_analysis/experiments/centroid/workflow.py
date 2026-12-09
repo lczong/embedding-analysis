@@ -7,7 +7,7 @@ def main(argv=None):
     parser.add_argument('--ks', type=int, nargs='+')
     args = parser.parse_args(argv)
     args.method = None  # Centroid visualization is an embedding distance heatmap.
-    job = Artifacts(parser, args, 'centroid', table_patterns=['metrics.csv'] if args.step=='metrics' else (), table_names={})
+    job = Artifacts(parser, args, 'centroid', table_patterns=['metrics.csv','centroid_nae_by_family.csv'] if args.step=='metrics' else (), table_names={})
     settings = job.cfg['experiments']['centroid']
     removed = {'space', 'min_family_size', 'k_cap', 'embedding_normalize'} & settings.keys()
     if removed:

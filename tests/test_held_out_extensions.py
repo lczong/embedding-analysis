@@ -3,19 +3,20 @@ from pathlib import Path
 import unittest
 import numpy as np
 import pandas as pd
-from embedding_analysis.experiments.held_out.parent_support import calculate_model
+from embedding_analysis.experiments.held_out.centroid_nae import calculate_model
 from embedding_analysis.experiments.held_out.local import representatives, select_families
 from embedding_analysis.experiments.held_out.sensitivity import calculate
 
 
 class ExtensionTests(unittest.TestCase):
-    def test_large_m_keeps_denominator_and_reports_ceiling(self):
-        train=pd.DataFrame(dict(sequence_id=['a','b','c'],cazy_family=['AA1','GH1','GH2'],cazy_class=['AA','GH','GH']))
+    def test_large_m_reaches_full_nae_while_support_stays_capped(self):
+        train=pd.DataFrame(dict(sequence_id=['a','b','c','d'],cazy_family=['AA1','GH1','GH2','GH3'],cazy_class=['AA','GH','GH','GH']))
         held=pd.DataFrame(dict(sequence_id=['q'],cazy_family=['AA9'],cazy_class=['AA']))
-        reference=np.array([[1.,0.],[0.,1.],[-1.,0.]],dtype=np.float32)
+        reference=np.array([[1.,0.],[0.,1.],[-1.,0.],[0.,-1.]],dtype=np.float32)
         with tempfile.TemporaryDirectory() as d:
             result=calculate_model('m',train,held,reference,reference[:1],[1,3],Path(d))
         row=result[result.M.eq(3)].iloc[0]
+        self.assertEqual((row.nae,row.N_c,row.n_candidates),(1.,1,4))
         self.assertAlmostEqual(row.support,1/3)
         self.assertAlmostEqual(row.maximum_possible_support,1/3)
 

@@ -158,11 +158,11 @@ bash workflows/binary.sh configs/cazy_backbones.json esm2-35m__l2-ft-ce visualiz
 
 ## Centroid 当前口径
 
-Centroid 直接读取原始 train embedding，逐序列 L2 归一化，保留全部 family，使用固定 k=1、3、5、10、15；不依赖 PCA。历史对照与完整数值见 [实验记录](docs/CENTROID_EXPERIMENTS_2026-11-19.md)，运行命令见 [操作手册](workflows/README.md#centroid-实验归档与复现)。
+Centroid 的主指标是 family-centroid NAE（同 class 比例扣除随机期望，并按可达最大值归一）。直接读取原始 train embedding，逐序列 L2 归一化，保留全部 family，使用固定 k=1、3、5、10、15；不依赖 PCA。历史对照与完整数值见 [实验记录](docs/CENTROID_EXPERIMENTS_2026-11-19.md)，运行命令见 [操作手册](workflows/README.md#centroid-实验归档与复现)。
 
 ## Held-out family evaluation
 
-`held-out` 替代原 unseen workflow。按三个模型联合运行，保持原生 float32 L2 空间的 parent support、独立 test 校准的 rejection、配对 bootstrap、k/M sensitivity 和局部 t-SNE/MDS；不依赖共享 PCA。
+`held-out` 替代原 unseen workflow。按三个模型联合运行，保持原生 float32 L2 空间的 family-centroid NAE、独立 test 校准的 rejection、配对 bootstrap、k/M sensitivity 和局部 t-SNE/MDS；不依赖共享 PCA。
 
 ```bash
 bash workflows/held-out.sh configs/cazy_held_out.json all

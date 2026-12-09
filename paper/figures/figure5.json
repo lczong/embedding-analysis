@@ -55,7 +55,7 @@
       "corner_label": "L1-conditioned L2 NCA"
     },
     "d": {
-      "kind": "centroid_purity",
+      "kind": "centroid_nae",
       "source": {
         "system": "cazy",
         "workflow": "centroid",
@@ -136,7 +136,7 @@
       "corner_label": "L1-conditioned L2 NCA"
     },
     "j": {
-      "kind": "centroid_purity",
+      "kind": "centroid_nae",
       "source": {
         "system": "peptidase",
         "workflow": "centroid",

@@ -57,7 +57,7 @@ c/d/e 读取现有 t-SNE 坐标。e 沿用每个 class 内按数量排名的前 
 修改 `figures/figure2.json`：
 
 - `source` 指定 system、workflow、route、stage；可加 `version` 读取对应 `_versions/` 结果。
-- `kind` 支持 `binary`、`overview_classes`、`overview_families`、`boundary_balanced`、`multilabel_combos`、`boundary_silhouette`、`multilabel_ba`、`centroid_purity`、`performance`。
+- `kind` 支持 `binary`、`overview_classes`、`overview_families`、`boundary_balanced`、`multilabel_combos`、`boundary_silhouette`、`multilabel_ba`、`centroid_nae`、`performance`。
 - `style` 是全图默认样式；子图中的 `style` 只覆盖本子图。
 - `size_inches` 控制精确画布尺寸，当前为 8 × 8.5 英寸、300 dpi。缩小到论文实际尺寸时应同时调整字体和点大小。
 - `axes_rect` 是绘图区在画布中的相对位置 `[left, bottom, width, height]`，需为上方图例和编号留白。
@@ -133,7 +133,7 @@ l 沿用 Peptidase 配置中的六个组合：`C|M`、`C|N`、`C|S`、`N|S`、`M
 
 配置为 `figures/figure5.json`，输出到 `outputs/paper/figure5/`。
 b、c、h、i 复用 overview 的 t-SNE 坐标，按 class 着色并标注每个 class 中数量排名前 15% 的 family 种类。
-d、j 分别读取 CAZy、Peptidase 的 centroid summary，绘制 compact kNN class purity，比较 ESM2、Direct L2 NCA、L1-conditioned L2 NCA。主图无标题和 panel 字母，三列横排 legend 单独保存；均导出 PNG/PDF/SVG。d/j 的 `style.ylim` 统一设为 `[0, 1.02]`，刻度为 0–1、步长 0.2，便于直接比较。
+d、j 分别读取 CAZy、Peptidase 的 centroid summary，绘制 family-centroid NAE，比较 ESM2、Direct L2 NCA、L1-conditioned L2 NCA。主图无标题和 panel 字母，三列横排 legend 单独保存；均导出 PNG/PDF/SVG。d/j 的 `style.ylim` 统一设为 `[0, 1.02]`，刻度为 0–1、步长 0.2，便于直接比较；若有数值或区间低于下限则报错，不静默截断。
 
 | 子图 | 系统 | route | 右下角文字 |
 | --- | --- | --- | --- |
@@ -156,10 +156,11 @@ d/j 固定在面板 `style.ci_style` 中选择 `shaded`，独立于 workflow 的
 不做 PCA，质心不二次归一化；固定 k=1、3、5、10、15，排除自身，不按 class 大小截断。
 ESM2 为 1280d，两种 NCA 为 256d。均值按 family 等权平均。
 
-图注（d/j）：Family-centroid kNN class purity in row-L2-normalized native embedding space.
-All training families are included. Points show mean class purity over families at fixed
-k = 1, 3, 5, 10, and 15, excluding the query centroid itself. Shading connects pointwise
-95% percentile bootstrap intervals from 2,000 resamples of query families (seed 42),
+图注（d/j）：Family-centroid NAE for class (d) or catalytic type (j) in row-L2-normalized
+native embedding space. NAE is 0 at the chance expectation and 1 at the attainable maximum.
+All training families are included (416 CAZy, 259 peptidase). Points show the family-equal mean
+at fixed k = 1, 3, 5, 10, and 15, excluding the query centroid itself. Shading connects pointwise
+95% percentile bootstrap intervals from 50,000 resamples of query families (seed 42),
 with embeddings, centroids, and neighbor graphs held fixed. These are not simultaneous
 confidence bands and do not quantify training or neighbor-graph uncertainty.
 
