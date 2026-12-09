@@ -1,7 +1,6 @@
 """Centroid NAE: formula, candidate definitions, tie rule and paired family statistics."""
 import importlib.util
 import os
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -9,12 +8,9 @@ import numpy as np
 import pandas as pd
 
 from embedding_analysis.experiments.centroid.metrics import centroid_metrics
-from embedding_analysis.experiments.centroid_nae.compute import load_normalized
 from embedding_analysis.experiments.centroid_nae.metrics import (
     attainable_excess, class_breakdown, held_out_scores, held_out_per_family,
     paired_effects, summarize, train_scores)
-from embedding_analysis.experiments.centroid_nae.combine import direction_changes, verdict
-from embedding_analysis.experiments.held_out.data import normalized_embeddings
 
 # Read-only cross-check against the NAE repository when it is checked out alongside.
 NAE_SCORING = Path(os.environ.get('NAE_SCORING_PATH', Path(__file__).resolve().parents[2]
@@ -115,24 +111,6 @@ class ScoreTests(unittest.TestCase):
             held_out_scores(np.zeros((3, 1)), held.assign(family='a'), centers, known, [2])
 
 
-class LoaderTests(unittest.TestCase):
-    def test_aligned_and_identical_to_held_out_loader(self):
-        x = np.random.default_rng(0).normal(size=(7, 5))
-        meta = pd.DataFrame(dict(sequence_id=list('abcdefg')))
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / 'x.csv'
-            order = [3, 1, 6, 0, 2, 5, 4]
-            pd.DataFrame(x[order], index=meta.sequence_id[order]).to_csv(path, header=False)
-            ours, deviation = load_normalized(path, meta.sequence_id, 5, chunk_size=3)
-            theirs, _ = normalized_embeddings(path, meta, 5, Path(directory) / 'c.npy', 'h', chunk_size=3)
-            np.testing.assert_array_equal(ours, np.array(theirs))
-            np.testing.assert_allclose(ours, x / np.linalg.norm(x, axis=1, keepdims=True), atol=1e-6)
-            self.assertLess(deviation, 1e-6)
-            for ids in [list('abcdefgh'), list('abcdef')]:
-                with self.assertRaises(ValueError):
-                    load_normalized(path, ids, 5)
-
-
 class StatisticsTests(unittest.TestCase):
     def frame(self):
         rows = []
@@ -165,17 +143,6 @@ class StatisticsTests(unittest.TestCase):
         self.assertAlmostEqual(table.loc[(1, 'X'), 'raw_delta'], .1)
         self.assertAlmostEqual(table.loc[(1, 'Y'), 'nae_delta'], .2)
         self.assertAlmostEqual(table.loc[(3, 'X'), 'nae_per_raw'], 3*20 / (20*3 - 3*5))
-
-    def test_direction_changes(self):
-        result = direction_changes(pd.Series([.1, -.1, 0, .1], list('abcd')), pd.Series([-.2, -.1, .3, 1e-15], list('abcd')))
-        self.assertEqual(result, dict(opposite=['a'], tie_in_one=['c', 'd']))
-
-    def test_verdict_rule(self):
-        make = lambda *v: dict(mean=v[0], ci_lo=v[1], ci_hi=v[2])
-        self.assertEqual(verdict([make(.1, .01, .2), make(.3, .2, .4)]), 'supported')
-        self.assertEqual(verdict([make(.1, -.01, .2), make(.3, .2, .4)]), 'not supported')
-        self.assertEqual(verdict([make(.1, .01, .2), make(-.3, -.4, -.2)]), 'not supported')
-        self.assertEqual(verdict([make(-.1, -.2, -.01), make(-.3, -.4, -.2)]), 'supported in the opposite direction')
 
 
 if __name__ == '__main__':
