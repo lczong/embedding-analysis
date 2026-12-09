@@ -57,6 +57,17 @@ $$
 
 The calibration target is 95%; observed independent evaluation acceptance need not equal 95%, and need not be identical across models. No threshold is selected from held-out or evaluation outcomes. ESM2 raw is also evaluated using its independent, unshuffled test embeddings; each model receives its own calibration threshold.
 
+## Neighbourhood Isolation Excess (NIE)
+
+NIE places the same score $s_k$ on the scale of the $n$ calibration proteins $c_i$, with ties counted one half:
+
+$$
+U_k(x)=\frac{1}{n}\sum_i\left[\mathbf 1\{s_k(c_i)<s_k(x)\}+\tfrac12\mathbf 1\{s_k(c_i)=s_k(x)\}\right],\qquad
+\mathrm{NIE}_k(x)=2U_k(x)-1\in[-1,1].
+$$
+
+0 is the median known protein and 1 is farther than every calibration protein. Each model and $k$ uses its own calibration distances. Held-out values are averaged within family, then equally across families; $(\overline{\mathrm{NIE}}+1)/2$ equals the family-weighted AUROC of held-out against **calibration** proteins, which the package checks with scikit-learn to $10^{-12}$. The AUROC of the acceptance–rejection curve uses **known-evaluation** proteins instead, so the two differ slightly. $U_{10}>0.95$ ($\mathrm{NIE}_{10}>0.90$) reproduces the calibrated rejection decision; `n_rank_threshold_mismatches` in `nie_summary.csv` counts any exceptions caused by ties. Intervals come from the bootstrap below: mid-ranks are recomputed against each resampled calibration set and averaged over the same held-out family sample.
+
 ## Acceptance–rejection curves
 
 Scan the union of known-evaluation scores, held-out scores, the calibrated threshold, and both infinite endpoints. Compute empirical $A(\tau)$ and $R(\tau)$ at each threshold and connect these observed points without smoothing. Mark the calibrated point using its actual evaluation coordinates. The dashed vertical line at 95% is only an evaluation-acceptance reference.

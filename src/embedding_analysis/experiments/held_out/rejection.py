@@ -73,7 +73,7 @@ def calculate(scores, config, output):
                            threshold=threshold, calibration_acceptance=point["calibration_acceptance"],
                            known_acceptance=point["known_acceptance"],
                            heldout_rejection=point["rejection_macro"], roc_auc=area))
-    rates, thresholds = calibration_family_bootstrap(
+    rates, thresholds, isolation = calibration_family_bootstrap(
         {m: scores[m]["calibration"] for m in models}, {m: scores[m]["held_out"] for m in models},
         models, target, config["rejection_bootstrap_replicates"], config["seed"])
     points = pd.DataFrame(points)
@@ -93,4 +93,4 @@ def calculate(scores, config, output):
     pd.DataFrame({f"{model}__{field}": array[:, j]
                   for field, array in [("rejection", rates), ("threshold", thresholds)]
                   for j, model in enumerate(models)}).to_csv(output / "tables/rejection_bootstrap_draws.csv.gz", index=False)
-    return family, points, effects
+    return family, points, effects, isolation

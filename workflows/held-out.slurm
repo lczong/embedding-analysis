@@ -32,7 +32,7 @@ for stage in ['metric-plots', 'local-plots']:
     records.update(json.loads((root / 'artifacts/workflow' / f'{stage}.json').read_text())['files'])
 figures = sorted(name for name in records if name.startswith('figures/') and name.endswith('.png'))
 config = json.loads((root / 'artifacts/audit/analysis_config.json').read_text())
-expected = 6 + len(config['rejection_ks']) + len(config['sensitivity_M']) + 2 + 2 * config['expected_counts']['held_out_families']
+expected = 11 + 2 * len(config['rejection_ks']) + len(config['sensitivity_M']) + 3 + 2 * config['expected_counts']['held_out_families']
 assert len(figures) == expected, (len(figures), expected)
 archive = Path('outputs/handoff') / f'{system}_held_out_all_figures.zip'
 temporary = archive.with_suffix('.tmp.zip')

@@ -58,8 +58,9 @@ def statistics_paths(config):
         "supplement/parent_support_paired_effects", "rejection_per_family",
         "rejection_operating_points", "rejection_paired_effects", "paired_family_effects",
         "paired_summary", "k_sensitivity_per_family", "k_sensitivity_operating_points",
-        "m_sensitivity_per_family"]]
+        "m_sensitivity_per_family", "nie_per_family", "nie_summary", "nie_paired_effects"]]
     paths += ["tables/acceptance_rejection_curves.csv.gz", "tables/rejection_bootstrap_draws.csv.gz",
+              "tables/nie_per_protein.csv.gz", "tables/nie_bootstrap_draws.csv.gz",
               "artifacts/parent_bootstrap_indices.npz"]
     for model, spec in config["models"].items():
         paths += [f"artifacts/{model}/{name}" for name in ["centroids.npz", "centroid_labels.csv"]]

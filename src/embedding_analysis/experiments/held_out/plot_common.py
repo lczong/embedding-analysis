@@ -12,7 +12,7 @@ def configure_font(font):
     path = findfont(FontProperties(family=font), fallback_to_default=False)
     plt.rcParams.update({"font.family": font, "font.sans-serif": [font],
                          "mathtext.fontset": "custom", "mathtext.rm": font,
-                         "mathtext.it": f"{font}:italic", "mathtext.bf": f"{font}:bold"})
+                         "mathtext.it": f"{font}:italic", "mathtext.bf": f"{font}:bold", "mathtext.cal": font})
     return path
 
 
@@ -50,8 +50,11 @@ def validate_canvas(fig):
     return renderer
 
 
-def save_figure(fig, output, relative, dpi, square_axes=None, **metadata):
-    """Validate every plot type before saving, and return its manifest entry."""
+def save_figure(fig, output, relative, dpi, square_axes=None, formats=(), **metadata):
+    """Validate every plot type before saving, and return its manifest entry.
+
+    `formats` adds vector copies next to the PNG.
+    """
     try:
         renderer = validate_canvas(fig)
         ratio = None
@@ -62,6 +65,13 @@ def save_figure(fig, output, relative, dpi, square_axes=None, **metadata):
         path = output / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(path, dpi=dpi, facecolor="white")
+        if formats:
+            copies = {}
+            for suffix in formats:
+                fig.savefig(path.with_suffix(f".{suffix}"), facecolor="white",
+                            metadata={"pdf": {"CreationDate": None}, "svg": {"Date": None}}.get(suffix))
+                copies[suffix] = digest(path.with_suffix(f".{suffix}"))
+            metadata["vector_sha256"] = copies
         return dict(path=relative, sha256=digest(path), size_inches=fig.get_size_inches().tolist(),
                     axes_width_height_ratio=ratio, legend_integrated=True, text_within_canvas=True,
                     **metadata)

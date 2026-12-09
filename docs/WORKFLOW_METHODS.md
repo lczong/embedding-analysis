@@ -220,6 +220,8 @@ bash workflows/multilabel.sh configs/cazy.json esm2__l1-ft-ce metric-plots
 
 **Rejection。** 两个 NCA 模型以完整 train 做精确 FAISS 蛋白 kNN，分数是第 $k$ 个邻居的 Euclidean 距离。独立 test 的 known families 内按 seed 与 ID 的 SHA256 排序，前一半向下取整作 calibration，其余作 known evaluation。每个模型、每个 $k$ 单独以 calibration 的蛋白加权 95% `higher` 分位数定阈值；阈值相等时接受。Known acceptance 按蛋白加权，held-out rejection 按 family 等权。默认 2,000 次配对 bootstrap 同时纳入 calibration family 内蛋白重采样与 held-out family 重采样；不使用 held-out 或 evaluation 结果选择阈值。
 
+**NIE。** 同一距离在 calibration 分布中的 mid-rank 分位 $U_k$ 换算为 $2U_k-1$：0 相当于 known 蛋白的中位数，1 表示比全部 calibration 蛋白更远。先 family 内平均再 family 等权；$(\overline{\mathrm{NIE}}+1)/2$ 等于 calibration 对 held-out 的 AUROC，$U_{10}>0.95$ 等价于 95% 工作点的拒识。
+
 **局部图。** 每个 known family 用距均值最近的真实 train 蛋白作代表；按整个 held-out cohort 到这些代表的平均距离选择最近 10 个 known families，保留所选家族的全部 train 和全部 held-out 蛋白，分别拟合 sklearn t-SNE / metric MDS。代表蛋白与质心 NAE 的均值质心定义不同。共享显示范围不改变独立拟合的坐标；图上的接受/拒绝标记来自原生空间的 $k=10$ 分数。
 
 ```bash

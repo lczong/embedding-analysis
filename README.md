@@ -162,7 +162,7 @@ Centroid 的主指标是 family-centroid NAE（同 class 比例扣除随机期�
 
 ## Held-out family evaluation
 
-`held-out` 替代原 unseen workflow。按三个模型联合运行，保持原生 float32 L2 空间的 family-centroid NAE、独立 test 校准的 rejection、配对 bootstrap、k/M sensitivity 和局部 t-SNE/MDS；不依赖共享 PCA。
+`held-out` 替代原 unseen workflow。按三个模型联合运行，保持原生 float32 L2 空间的 family-centroid NAE、独立 test 校准的 rejection 与 NIE、配对 bootstrap、k/M sensitivity 和局部 t-SNE/MDS；不依赖共享 PCA。
 
 ```bash
 bash workflows/held-out.sh configs/cazy_held_out.json all

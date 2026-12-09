@@ -15,7 +15,7 @@ Shell 参数为 `CONFIG STEP [VERSION]`。这是多模型比较，不传单个 r
 
 | Step | 输入 | 产物 |
 | --- | --- | --- |
-| `metrics` | 原始 train/test/unseen embedding 和标签 | Family-centroid NAE、rejection、bootstrap、配对表、k/M sensitivity |
+| `metrics` | 原始 train/test/unseen embedding 和标签 | Family-centroid NAE、rejection、NIE、bootstrap、配对表、k/M sensitivity |
 | `metric-plots` | 完成的 statistics 结果 | 6 张主结果 + 14 张 sensitivity |
 | `local` | 启用 rejection 的模型的原始 train/unseen embedding 和标签 | 全量 train 代表、邻域名单、t-SNE/MDS 坐标和诊断 |
 | `local-plots` | 同一版本的 statistics 和 local 结果 | 21 张 t-SNE + 21 张 MDS，接受/拒绝标记与 statistics 一致 |
@@ -77,12 +77,13 @@ bash workflows/held-out.sh configs/cazy_held_out.json local-plots
 ```text
 held-out/
 ├── RESULTS.md
-├── index.html                     # 六张主结果
+├── index.html                     # 11 张主结果
 ├── index_sensitivity.html          # k/M sensitivity
 ├── index_local.html                # 每行一个 family，左 MDS、右 t-SNE
 ├── figures/
 │   ├── *.png
-│   ├── k_sensitivity/
+│   ├── k_sensitivity/              # rejection
+│   ├── k_sensitivity_nie/          # mean NIE
 │   ├── m_sensitivity/
 │   ├── local_tsne_shared_scale/
 │   └── local_mds_shared_scale/
@@ -101,7 +102,15 @@ held-out/
     └── .work/                      # 未完成的临时结果，用于中断后续算
 ```
 
-六张主图为 `centroid_nae_bands.png`、`acceptance_rejection_full.png`、`acceptance_rejection_zoom.png`、`rejection95_errorbars.png`、`paired_family_effects.png`、`paired_absolute_values.png`。每组 sensitivity 有 6 张单参数图和 1 张总览；局部图每种方法 21 张，共 62 张 PNG。保留 Arial、300 dpi、画布尺寸、图内图例、family 顺序和配色。
+11 张主图：
+
+- `centroid_nae_bands.png`、`acceptance_rejection_{full,zoom}.png`、`rejection95_errorbars.png`、`nie_mean_errorbars.png`；
+- `paired_family_effects.png`、`paired_absolute_values.png`（右侧为 R95）及同名 `_nie` 版（右侧为 mean NIE，家族顺序相同）；
+- `arrows_centroid_nae_rejection95`、`arrows_centroid_nae_mean_nie`（另有 PDF、SVG）：每个家族一条从 Direct（空心圆）到 L1-conditioned（箭头）的箭头。
+
+三组 sensitivity（rejection、NIE、质心 NAE）各有 6 张单参数图和 1 张总览；局部图每种方法 21 张，CAZy 共 74 张 PNG。
+
+NIE 的表：`nie_summary.csv`（均值、区间、两种 AUROC、known acceptance、R95）、`nie_per_family.csv`、`nie_paired_effects.csv`、`nie_per_protein.csv.gz`（held-out 与 known evaluation 逐蛋白的 U 和 NIE）。图例中的 AUROC 比较 known evaluation 与 held-out；NIE 均值对应 calibration 与 held-out 的 AUROC，二者略有差别。保留 Arial、300 dpi、画布尺寸、图内图例、family 顺序和配色。
 
 局部图使用各 known family 距均值最近的真实蛋白作为代表，按整个 held-out cohort 的平均距离选邻域；质心 NAE 使用均值向量，两者不能互换。各模型面板独立拟合，仅统一显示轴范围、刻度和单位长度，不做 Procrustes。实心/空心星形来自原生空间 rejection；t-SNE KDE 是样本密度第 30 百分位等高线，不是 rejection 边界。MDS 保存全体、held-out-involving 和 held-out-reference Stress-1。
 

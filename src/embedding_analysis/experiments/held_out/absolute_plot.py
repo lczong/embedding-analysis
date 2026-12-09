@@ -13,14 +13,23 @@ from .validation import write_json
 # title, axis label, lowest tick, tick step, tick scale, value format
 METRICS = {
     'rejection': ('Held-out rejection: k = {}', 'Rejection rate (%)', 0., .2, 100, '{:.1%}'),
+    'nie': ('Mean NIE: k = {}', 'Mean NIE', 0., .2, 1, '{:+.2f}'),
     'centroid_nae': ('Family-centroid NAE: M = {}', 'Family-centroid NAE', -1., .5, 1, '{:+.2f}'),
 }
 
-LABELS = {'rejection': 'rejection', 'centroid_nae': 'family-centroid NAE'}
+LABELS = {'rejection': 'rejection', 'nie': 'mean NIE', 'centroid_nae': 'family-centroid NAE'}
 
 
-def panel(ax, data, k, *, style, fontsize=10, metric='rejection'):
-    title, xlabel, low, step, scale, fmt = METRICS[metric]
+def axis_floor(metric, *tables):
+    """Lowest tick: the metric default, or lower when an unclipped value falls below it."""
+    _, _, low, step, _, _ = METRICS[metric]
+    smallest = min(table[[f'direct_{metric}', f'conditioned_{metric}']].min().min() for table in tables)
+    return min(low, np.floor(smallest/step + 1e-9)*step)
+
+
+def panel(ax, data, k, *, style, fontsize=10, metric='rejection', low=None):
+    title, xlabel, _, step, scale, fmt = METRICS[metric]
+    low = axis_floor(metric, data) if low is None else low
     blue, red = style['absolute_colors']['baseline'], style['absolute_colors']['conditioned']
     y = np.arange(len(data))
     direct, conditioned = data[f'direct_{metric}'].to_numpy(), data[f'conditioned_{metric}'].to_numpy()
@@ -33,8 +42,6 @@ def panel(ax, data, k, *, style, fontsize=10, metric='rejection'):
     ax.hlines(y, np.minimum(direct, conditioned), np.maximum(direct, conditioned), color='#B5BBC2', lw=2.1, zorder=2)
     ax.scatter(direct, y, s=68, facecolors='white', edgecolors=blue, linewidths=1.7, zorder=3)
     ax.scatter(conditioned, y, s=29, marker='D', c=red, edgecolors='white', linewidths=.35, zorder=4)
-    # NAE is not clipped, so the axis opens to the next tick when a family falls below it.
-    low = min(low, np.floor(min(direct.min(), conditioned.min())/step + 1e-9)*step)
     span = 1 - low
     for row, a, b in zip(y, direct, conditioned):
         ax.text(1+.14*span, row, fmt.format(a), color=blue, ha='center', va='center', fontsize=fontsize)
@@ -84,14 +91,18 @@ def plot_absolute(output, style_path, *, destination=None):
         fig.text(.5,.025,note,ha='center',fontsize=9,color='#555555')
         fig.text(.5,.009,'Same family order throughout; full training reference; lines connect the two model values.',ha='center',fontsize=9,color='#555555')
         exports.append(save_figure(fig, destination, f'figures/{relative}', style['dpi']))
-    fig,axes = plt.subplots(1,2,figsize=(15,11))
-    panel(axes[0],paired,config['paired_parent_M'],style=style,metric='centroid_nae')
-    panel(axes[1],paired,config['rejection_k'],style=style)
-    fig.subplots_adjust(left=.105,right=.985,top=.865,bottom=.09,wspace=.34)
-    finish(fig,'paired_absolute_values.png','Held-out families: family-centroid NAE and rejection values',
-           f"NAE: M={config['paired_parent_M']}, all known families as candidates, 0 = chance. Rejection: k={config['rejection_k']}, {config['calibration_target']:.0%} calibration.")
+    for metric, name, right_note in [
+            ('rejection','paired_absolute_values.png',f"Rejection: k={config['rejection_k']}, {config['calibration_target']:.0%} calibration."),
+            ('nie','paired_absolute_values_nie.png',f"NIE: k={config['rejection_k']}, 0 = median known calibration protein, 1 = farther than all of them.")]:
+        fig,axes = plt.subplots(1,2,figsize=(15,11))
+        panel(axes[0],paired,config['paired_parent_M'],style=style,metric='centroid_nae')
+        panel(axes[1],paired,config['rejection_k'],style=style,metric=metric)
+        fig.subplots_adjust(left=.105,right=.985,top=.865,bottom=.09,wspace=.34)
+        finish(fig,name,f'Held-out families: family-centroid NAE and {LABELS[metric]} values',
+               f"NAE: M={config['paired_parent_M']}, all known families as candidates, 0 = chance. {right_note}")
     for kind, sizes, table, metric, symbol in [
         ('k_sensitivity',config['rejection_ks'],read('k_sensitivity_per_family.csv'),'rejection','k'),
+        ('k_sensitivity_nie',config['rejection_ks'],read('k_sensitivity_per_family.csv'),'nie','k'),
         ('m_sensitivity',config['sensitivity_M'],read('m_sensitivity_per_family.csv'),'centroid_nae','M')]:
         panels = {}
         for size in sizes:
@@ -101,18 +112,20 @@ def plot_absolute(output, style_path, *, destination=None):
                 np.testing.assert_array_equal(sub.n.to_numpy(),data.n.to_numpy())
                 data[f'{prefix}_{metric}'] = sub['nae' if metric == 'centroid_nae' else metric].to_numpy()
             panels[size] = data
-        note = (f"Each k and model independently calibrated to {config['calibration_target']:.0%} known acceptance."
-                if symbol=='k' else '0 = chance, 1 = the maximum attainable for the parent class at this M; scores are not clipped.')
+        note = {'rejection': f"Each k and model independently calibrated to {config['calibration_target']:.0%} known acceptance.",
+                'nie': 'Each k and model ranked against its own known calibration distances; 0 = median known protein.',
+                'centroid_nae': '0 = chance, 1 = the maximum attainable for the parent class at this M; scores are not clipped.'}[metric]
+        low = axis_floor(metric, *panels.values())  # one axis for every size
         for size,data in panels.items():
             fig,ax = plt.subplots(figsize=(9,11))
-            panel(ax,data,size,style=style,metric=metric)
+            panel(ax,data,size,style=style,metric=metric,low=low)
             fig.subplots_adjust(left=.21,right=.98,top=.865,bottom=.09)
             finish(fig,f'{kind}/{symbol}{size:02d}_per_family.png',f'Held-out families: {LABELS[metric]} values',note)
         width = max(9, 7.2 * len(sizes))
         fig,axes = plt.subplots(1,len(sizes),figsize=(width,11),squeeze=False)
         axes = axes.ravel()
         for ax,size in zip(axes,sizes):
-            panel(ax,panels[size],size,style=style,fontsize=9,metric=metric)
+            panel(ax,panels[size],size,style=style,fontsize=9,metric=metric,low=low)
         fig.subplots_adjust(left=max(.039, 1.68 / width),right=.995,top=.865,bottom=.09,wspace=.38)
         finish(fig,f'{kind}/all_{symbol}_per_family.png',f'{LABELS[metric][0].upper()+LABELS[metric][1:]} across neighborhood sizes',note)
     write_json(destination/'artifacts/audit/absolute_figure_manifest.json',dict(outputs=exports,input_sha256=results.read_inputs))

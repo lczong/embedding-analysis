@@ -48,6 +48,7 @@ def raw_fixture(root):
 class PipelineTests(unittest.TestCase):
     def test_complete_workflow_and_primary_k_cache_reuse(self):
         from embedding_analysis.experiments.held_out.absolute_plot import plot_absolute
+        from embedding_analysis.experiments.held_out.arrow_plot import plot_arrows
         from embedding_analysis.experiments.held_out.gallery import build_gallery, published_figures
         from embedding_analysis.experiments.held_out.local_plot import plot_local
         from embedding_analysis.experiments.held_out.plotting import plot_all
@@ -80,19 +81,25 @@ class PipelineTests(unittest.TestCase):
             grid = results.csv("tables/k_sensitivity_per_family.csv")
             grid = grid[grid.k.eq(3)].sort_values(["model", "cazy_family"])
             np.testing.assert_array_equal(main.rejection, grid.rejection)
+            isolation = results.csv('tables/nie_per_family.csv').sort_values(['model', 'cazy_family'])
+            np.testing.assert_allclose(isolation.nie, grid.nie, atol=1e-15)
             style = json.loads(default_config("plotting.json").read_text())
             style["dpi"] = 40
             style_path = root / "plotting.json"
             write_json(style_path, style)
             plot_all(output, style_path)
             plot_absolute(output, style_path)
+            plot_arrows(output, style_path)
+            for stem in ['arrows_centroid_nae_rejection95', 'arrows_centroid_nae_mean_nie']:
+                for suffix in ['png', 'pdf', 'svg']:
+                    self.assertTrue((output / f'figures/{stem}.{suffix}').is_file())
             plot_local(output, style_path)
             # A stale grid image must not return to the gallery after changing the grid.
             stale = output / "figures/k_sensitivity/k99_per_family.png"
             stale.write_bytes(b"not a current output")
             build_gallery(output)
             self.assertNotIn("k_sensitivity/k99_per_family.png", published_figures(output))
-            self.assertEqual(len(published_figures(output)), 16)
+            self.assertEqual(len(published_figures(output)), 25)
             self.assertEqual(len(list(output.glob("index*.html"))), 3)
             self.assertNotIn("k = 99", (output / "index_sensitivity.html").read_text())
             self.assertEqual((output / "index_local.html").read_text().count('class="family-row"'), 2)
