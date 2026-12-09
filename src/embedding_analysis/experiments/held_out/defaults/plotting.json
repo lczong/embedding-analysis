@@ -1,5 +1,7 @@
 {
   "font": "Arial",
+  "parent_label": "Parent class",
+  "arrow_color": "class",
   "dpi": 300,
   "label_fontsize": 12,
   "tick_fontsize": 11,

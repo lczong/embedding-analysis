@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from embedding_analysis.experiments.held_out import nie
+from embedding_analysis.experiments.held_out.arrow_plot import direction
 from embedding_analysis.experiments.held_out.bootstrap import calibration_family_bootstrap
 from embedding_analysis.experiments.held_out.rejection import calculate as rejection
 
@@ -32,6 +33,14 @@ def fixture(seed=3):
 
 
 class NieTests(unittest.TestCase):
+    def test_arrow_direction_uses_nae_sign_and_r95_tolerance(self):
+        data = pd.DataFrame(dict(direct_centroid_nae=[.1, .1, .1, .5, .5],
+                                 conditioned_centroid_nae=[.4, .4, .4, .5, .2],
+                                 direct_rejection=[.5, .5, .5, .5, .5],
+                                 conditioned_rejection=[.9, .45, .44, .9, .9]))
+        # -5 pp exactly still counts as keeping isolation; no NAE gain is "none" whatever R95 does.
+        self.assertEqual(direction(data).tolist(), ["gain", "gain", "trade", "none", "none"])
+
     def test_midrank_counts_ties_one_half(self):
         np.testing.assert_array_equal(nie.midrank([3., 1., 2., 2.], [0., 1., 2., 2.5, 9.]), [0, .125, .5, .75, 1])
         np.testing.assert_array_equal(nie.isolation_excess([1., 2.], [0., 1., 1.5, 3.]), [-1, -.5, 0, 1])

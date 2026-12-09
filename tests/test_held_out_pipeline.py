@@ -90,9 +90,17 @@ class PipelineTests(unittest.TestCase):
             plot_all(output, style_path)
             plot_absolute(output, style_path)
             plot_arrows(output, style_path)
-            for stem in ['arrows_centroid_nae_rejection95', 'arrows_centroid_nae_mean_nie']:
+            for stem in ['arrows_centroid_nae_rejection95', 'arrows_centroid_nae_mean_nie',
+                         'centroid_nae_bands', 'acceptance_rejection_full', 'acceptance_rejection_zoom']:
                 for suffix in ['png', 'pdf', 'svg']:
                     self.assertTrue((output / f'figures/{stem}.{suffix}').is_file())
+            # The direction-coloured variant goes to its own folder and leaves the gallery alone.
+            plot_arrows(output, {**style, "arrow_color": "direction"}, destination=root / "direction")
+            variant = json.loads((root / "direction/artifacts/audit/arrow_figure_manifest.json").read_text())
+            self.assertEqual([o["path"] for o in variant["outputs"]],
+                             ["figures/arrows_centroid_nae_rejection95_direction.png"])
+            self.assertEqual(sum(variant["outputs"][0]["direction_counts"].values()),
+                             len(results.csv("tables/paired_family_effects.csv")))
             plot_local(output, style_path)
             # A stale grid image must not return to the gallery after changing the grid.
             stale = output / "figures/k_sensitivity/k99_per_family.png"
