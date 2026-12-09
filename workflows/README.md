@@ -259,7 +259,7 @@ bash workflows/held-out.sh configs/cazy_held_out.json local
 bash workflows/held-out.sh configs/cazy_held_out.json local-plots
 ```
 
-此入口接受 `CONFIG STEP [VERSION]`，不接受单 route。三个模型的 family-centroid NAE、rejection 和 bootstrap，以及两条 NCA 的配对比较 在同一比较组中计算；无 PCA/sample/UMAP 步骤。局部坐标可以独立计算，局部绘图同时依赖 statistics 和 local 两阶段。`all` 按上述顺序运行，`gallery` 单独更新三个图集页面。
+此入口接受 `CONFIG STEP [VERSION]`，不接受单 route。三个模型的 family-centroid NAE、rejection、NIE 和 bootstrap，以及两条 NCA 的配对比较 在同一比较组中计算；无 PCA/sample/UMAP 步骤。局部坐标可以独立计算，局部绘图同时依赖 statistics 和 local 两阶段。`all` 按上述顺序运行，`gallery` 单独更新三个图集页面。
 
 输出为 `outputs/cazy/held-out/`（指定版本时位于 `outputs/cazy/_versions/<version>/held-out/`）。图片在 `figures/`，统计表在 `tables/`，分数、坐标、配置、输入/结果哈希和缓存在 `artifacts/`。图集为 workflow 根目录的 `index.html`、`index_sensitivity.html`、`index_local.html`；系统 RESULTS 索引链接主图集。
 

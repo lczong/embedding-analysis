@@ -75,10 +75,11 @@ class StatisticsTests(unittest.TestCase):
     def test_identical_models_have_zero_paired_bootstrap_difference(self):
         cal = meta(["a", "b", "c", "d"], ["A", "A", "B", "B"]).assign(score=[1., 2., 3., 4.])
         held = meta(["h1", "h2"], ["H1", "H2"]).assign(score=[2., 5.])
-        rates, thresholds = calibration_family_bootstrap({"x": cal, "y": cal}, {"x": held, "y": held},
+        rates, thresholds, isolation = calibration_family_bootstrap({"x": cal, "y": cal}, {"x": held, "y": held},
                                                           ["x", "y"], .95, 30, 42)
         np.testing.assert_array_equal(rates[:, 0], rates[:, 1])
         np.testing.assert_array_equal(thresholds[:, 0], thresholds[:, 1])
+        np.testing.assert_array_equal(isolation[:, 0], isolation[:, 1])
         stats = summarize_family(np.zeros(3), family_draws(3, 100, 42))
         self.assertEqual(stats, dict(mean=0., ci_lo=0., ci_hi=0.))
 

@@ -23,7 +23,12 @@ def sign_counts(values):
 
 
 def calibration_family_bootstrap(calibration, heldout, models, target, replicates, seed):
-    """Resample shared calibration IDs within family, then shared held-out families."""
+    """Resample shared calibration IDs within family, then shared held-out families.
+
+    Each replicate recomputes the threshold and the calibration mid-ranks, so rejection
+    and mean NIE intervals come from the same draws.
+    """
+    from .nie import isolation_excess
     first_cal, first_held = calibration[models[0]], heldout[models[0]]
     for model in models[1:]:
         np.testing.assert_array_equal(calibration[model].sequence_id, first_cal.sequence_id)
@@ -35,7 +40,7 @@ def calibration_family_bootstrap(calibration, heldout, models, target, replicate
     cal_scores = [calibration[m].score.to_numpy() for m in models]
     held_scores = [heldout[m].score.to_numpy() for m in models]
     rates = np.empty((replicates, len(models)))
-    thresholds = np.empty_like(rates)
+    thresholds, isolation = np.empty_like(rates), np.empty_like(rates)
     rng = np.random.default_rng(seed)
     for b in range(replicates):
         sample = np.concatenate([rng.choice(g, len(g), replace=True) for g in cal_groups])
@@ -46,6 +51,8 @@ def calibration_family_bootstrap(calibration, heldout, models, target, replicate
             rejected = hx > threshold
             values = np.array([rejected[g].mean() for g in held_groups])
             rates[b, j] = values[family_sample].mean()
+            nie = isolation_excess(cx[sample], hx)
+            isolation[b, j] = np.array([nie[g].mean() for g in held_groups])[family_sample].mean()
         if (b + 1) % 500 == 0:
             print(f"  calibration/family bootstrap {b + 1:,}/{replicates:,}", flush=True)
-    return rates, thresholds
+    return rates, thresholds, isolation

@@ -141,8 +141,10 @@ def execute(step, cfg, output, analysis, style):
                         if step == 'metric-plots':
                             from .plotting import plot_all
                             from .absolute_plot import plot_absolute
+                            from .arrow_plot import plot_arrows
                             plot_all(output, style, destination=work)
                             plot_absolute(output, style, destination=work)
+                            plot_arrows(output, style, destination=work)
                         else:
                             from .local_plot import plot_local
                             mpl.rcParams.update({'font.size': 10, 'axes.linewidth': .8,

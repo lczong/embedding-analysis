@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import pandas as pd
 
-from . import centroid_nae, paired_effects, rejection
+from . import centroid_nae, nie, paired_effects, rejection
 from .config import load_config
 from .results import statistics_paths, write_manifest
 from .data import COLUMNS, normalized_embeddings, read_metadata, resolve_input
@@ -85,8 +85,10 @@ def analyze(config_path, data_root, output):
     print("Summarizing centroid NAE with paired family bootstrap", flush=True)
     _, parent_effects = centroid_nae.summarize(parent_family, config, output)
     print("Calculating rejection curves and calibration-inclusive intervals", flush=True)
-    rejection_family, points, rejection_effects = rejection.calculate(score_tables, config, output)
-    paired_effects.calculate(parent_family, parent_effects, rejection_family, rejection_effects, config, output)
+    rejection_family, points, rejection_effects, draws = rejection.calculate(score_tables, config, output)
+    nie_family, nie_effects = nie.calculate(score_tables, points, draws, config, output)
+    paired_effects.calculate(parent_family, parent_effects, rejection_family, rejection_effects,
+                             nie_family, nie_effects, config, output)
     from .sensitivity import calculate
     calculate(score_tables, parent_family, config, output)
     for relative, record in inputs.items():
@@ -103,6 +105,7 @@ def analyze(config_path, data_root, output):
                 "training and held-out families are disjoint", "hash-based calibration assignment",
                 "native row-L2 normalization", "sampled centroid distances and stable ranks verified directly",
                 "sampled protein distances verified in float64", "curve area equals independent weighted AUROC",
+                "(mean NIE + 1) / 2 equals calibration-versus-held-out AUROC within 1e-12",
                 "calibration points lie on their curves", "family counts align across paired metrics",
                 "shared bootstrap indices across models", "input size/mtime and package source hashes unchanged"]))
     write_json(output / "artifacts/audit/status.json", dict(status="complete", completed_at=datetime.now(timezone.utc).isoformat()))

@@ -45,7 +45,7 @@ class WorkflowTests(unittest.TestCase):
             config, cfg = repository_fixture(root)
             output = main(['all', '--config', str(config)])
             self.assertEqual(output, root / 'outputs/cazy/held-out')
-            self.assertEqual(len(list((output / 'figures').rglob('*.png'))), 16)
+            self.assertEqual(len(list((output / 'figures').rglob('*.png'))), 25)
             self.assertEqual(len(list(output.glob('index*.html'))), 3)
             self.assertFalse((output / 'figures/index.html').exists())
             self.assertIn('held-out/index.html', (output.parent / 'RESULTS.md').read_text())
