@@ -119,7 +119,7 @@ def plot_all(output, style_path, *, destination=None):
         ax.legend(handles=handles(nca, auc=True), loc="upper right" if xmin else "lower left",
                   bbox_to_anchor=(1., 1.) if xmin else (.02, .025),
                   frameon=bool(xmin), facecolor="white", edgecolor="#D0D0D0", framealpha=.92,
-                  fancybox=True, borderpad=.6,
+                  fancybox=True, borderpad=.6 if xmin else .4,  # full panel: unframed, unchanged
                   fontsize=8, handlelength=1.6, handletextpad=.5,
                   title="Full-range AUROC; family-mean NIE" if xmin else None, title_fontsize=8)
         save(fig, stem, square_axes=ax, formats=VECTOR)
