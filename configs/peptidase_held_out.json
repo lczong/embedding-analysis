@@ -175,7 +175,7 @@
   "plot": {
     "held_out": {
       "font": "Arial",
-      "parent_label": "Catalytic type",
+      "parent_label": "Parent type",
       "dpi": 300,
       "label_fontsize": 12,
       "tick_fontsize": 11,

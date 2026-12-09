@@ -108,7 +108,7 @@ held-out/
 - `paired_family_effects.png`、`paired_absolute_values.png`（右侧为 R95）及同名 `_nie` 版（右侧为 mean NIE，家族顺序相同）；
 - `arrows_centroid_nae_rejection95`、`arrows_centroid_nae_mean_nie`（另有 PDF、SVG）：每个家族一条从 Direct（空心圆）到 L1-conditioned（箭头）的箭头。
 
-样式中 `parent_label` 是图例和注释里父层级的名称（默认 `Parent class`，Peptidase 配置为 `Catalytic type`）。`arrow_color` 默认 `class`（按父类着色）；设为 `direction` 时只画 R95 版 `arrows_centroid_nae_rejection95_direction`：ΔNAE > 0 且 ΔR95 ≥ −5 pp 为红，ΔNAE > 0 且 ΔR95 < −5 pp 为蓝，ΔNAE ≤ 0 为浅灰，黑色箭头为家族等权宏平均。该样式不在默认 workflow 中，需另指定输出目录渲染，例如：
+样式中 `parent_label` 是图例和注释里父层级的名称（默认 `Parent class`，Peptidase 配置为 `Parent type`，与 NAE survival 标题 `Parent class/type (held-out → train)` 一致）。`arrow_color` 默认 `class`（按父类着色）；设为 `direction` 时只画 R95 版 `arrows_centroid_nae_rejection95_direction`：ΔNAE > 0 且 ΔR95 ≥ −5 pp 为红，ΔNAE > 0 且 ΔR95 < −5 pp 为蓝，ΔNAE ≤ 0 为浅灰，黑色箭头为家族等权宏平均。该样式不在默认 workflow 中，需另指定输出目录渲染，例如：
 
 ```bash
 PYTHONPATH=src .venv/bin/python -c "import json; from embedding_analysis.experiments.held_out.arrow_plot import plot_arrows; \
@@ -149,7 +149,7 @@ bash workflows/held-out.sh configs/peptidase_held_out.json all
 
 两个配置均启用 ESM2 raw、Direct NCA、L1-conditioned NCA 的 family-centroid NAE、test 校准 rejection、k/M sensitivity 表和 local t-SNE/MDS。每个 family 的局部图为三个模型横向拼接，所有模型的坐标范围一致。配对差值、配对绝对值和 sensitivity 配对图仍比较 Direct 与 L1-conditioned NCA；raw 的全部 sensitivity 数值在对应 CSV 中。旧的 raw 仅 parent-support 配置仍可使用。
 
-Peptidase 使用 157,161 条 train（259 families）、19,549 条独立 test、1,994 条 held-out（10 families）。test 按相同规则分为 9,722 条 calibration、9,827 条 known evaluation；没有非 known-family test。test 标签由 ProRes 的 `peptidase_protein_test.tsv` 的 classes/families 列导出。输出位于 `outputs/peptidase/held-out/`，局部图每种方法 10 张。CAZy 的 test 与划分保持不变，新增 raw test embedding 不从 shuffled 数据取值。
+Peptidase 使用 157,161 条 train（259 families）、19,549 条独立 test、1,994 条 held-out（10 families）。test 按相同规则分为 9,722 条 calibration、9,827 条 known evaluation；没有非 known-family test。Fig. 6 全套图中 Peptidase 的父层级统一写 `Parent type`；图注写明 Peptidase 的 parent type 即 catalytic type（如 “For peptidases, the parent type is the catalytic type.”）。test 标签由 ProRes 的 `peptidase_protein_test.tsv` 的 classes/families 列导出。输出位于 `outputs/peptidase/held-out/`，局部图每种方法 10 张。CAZy 的 test 与划分保持不变，新增 raw test embedding 不从 shuffled 数据取值。
 
 ### Slurm 续算局部图
 
