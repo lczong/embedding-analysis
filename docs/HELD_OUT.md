@@ -1,6 +1,6 @@
 # Held-out family evaluation
 
-此 workflow 从原始 embedding 和 metadata 计算 parent support、独立 test 校准的 rejection、配对 bootstrap、k/M sensitivity，以及局部 t-SNE/MDS。迁移自 `normpca100/held-out/heldout_family_evaluation`，保留原算法、分数持久化精度、排序、随机数顺序和绘图风格。旧 unseen 的 PCA 聚类质量计算、入口和 summary 已删除；`unseen` 输入角色保留，在本实验映射为 `held_out`。不接入 paper。
+此 workflow 从原始 embedding 和 metadata 计算 family-centroid NAE、独立 test 校准的 rejection、配对 bootstrap、k/M sensitivity，以及局部 t-SNE/MDS。迁移自 `normpca100/held-out/heldout_family_evaluation`，保留原算法、分数持久化精度、排序、随机数顺序和绘图风格。旧 unseen 的 PCA 聚类质量计算、入口和 summary 已删除；`unseen` 输入角色保留，在本实验映射为 `held_out`。不接入 paper。
 
 ## 运行
 
@@ -15,7 +15,7 @@ Shell 参数为 `CONFIG STEP [VERSION]`。这是多模型比较，不传单个 r
 
 | Step | 输入 | 产物 |
 | --- | --- | --- |
-| `metrics` | 原始 train/test/unseen embedding 和标签 | Parent support、rejection、bootstrap、配对表、k/M sensitivity |
+| `metrics` | 原始 train/test/unseen embedding 和标签 | Family-centroid NAE、rejection、bootstrap、配对表、k/M sensitivity |
 | `metric-plots` | 完成的 statistics 结果 | 6 张主结果 + 14 张 sensitivity |
 | `local` | 启用 rejection 的模型的原始 train/unseen embedding 和标签 | 全量 train 代表、邻域名单、t-SNE/MDS 坐标和诊断 |
 | `local-plots` | 同一版本的 statistics 和 local 结果 | 21 张 t-SNE + 21 张 MDS，接受/拒绝标记与 statistics 一致 |
@@ -40,9 +40,9 @@ bash workflows/held-out.sh configs/cazy_held_out.json local-plots
 
 | 模型别名 | Repository route | 原生维度 | 分析 |
 | --- | --- | --- | --- |
-| `esm2` | `esm2` | 1280 | Parent support、rejection、local |
-| `direct_nca` | `esm2__l2-frozen-nca` | 256 | Parent support、rejection、local |
-| `l1_conditioned_nca` | `esm2__l1-ft-ce__l2-frozen-nca` | 256 | Parent support、rejection、local |
+| `esm2` | `esm2` | 1280 | Centroid NAE、rejection、local |
+| `direct_nca` | `esm2__l2-frozen-nca` | 256 | Centroid NAE、rejection、local |
+| `l1_conditioned_nca` | `esm2__l1-ft-ce__l2-frozen-nca` | 256 | Centroid NAE、rejection、local |
 
 支持 CAZy 的 `sequence_id,cazy_class,cazy_family` 和 Peptidase 的 `sequence_id,peptidase_class,peptidase_family`。为兼容已有结果，内部表仍沿用 `cazy_class/cazy_family` 列名；Peptidase 中分别表示 catalytic type 和 family，原始字段映射写入审计配置。原始标签按 sequence ID 排序，保留原流程去除 `-new` 后缀的行为；embedding 必须与 metadata 的唯一 ID 集合完全一致。CSV 无表头，首列 ID，其余为向量。保留分块 CSV 读取、float32 行 L2 归一化、零范数/非有限值检查。输入路径遵守仓库 `data/` 软链接允许列表，输出始终限制在项目内。
 
@@ -55,7 +55,7 @@ bash workflows/held-out.sh configs/cazy_held_out.json local-plots
 | `seed` | 42 | 配置顶层；split 和 paired bootstrap |
 | `normalization` | `row_l2_float32` | 原生空间归一化，无 PCA100 |
 | `parent_M` | 1, 3, 5, 10, 15, 20, 50 | 计算网格 |
-| `parent_curve_M` | 1, 3, 5, 10, 15 | 原三模型 support 曲线 |
+| `parent_curve_M` | 1, 3, 5, 10, 15 | 三模型质心 NAE 曲线 |
 | `sensitivity_M` | 1, 3, 5, 10, 20, 50 | M sensitivity 图 |
 | `paired_parent_M` | 10 | 配对主结果 |
 | `rejection_ks` | 1, 3, 5, 10, 20, 50 | 每个 k、模型独立校准 |
@@ -86,11 +86,12 @@ held-out/
 │   ├── m_sensitivity/
 │   ├── local_tsne_shared_scale/
 │   └── local_mds_shared_scale/
-├── tables/                         # 13 张统计表 + 局部选择/诊断表
+├── tables/                         # 统计表 + 局部选择/诊断表
+│   └── supplement/                 # 原始 parent support，仅供核对
 └── artifacts/
     ├── <model>/                    # known-family 均值质心
     ├── parent_bootstrap_indices.npz
-    ├── scores/<model>/             # support、centroid neighbors、六个 k 的蛋白距离
+    ├── scores/<model>/             # 质心 NAE、centroid neighbors、六个 k 的蛋白距离
     ├── local/{tsne,mds}/            # 坐标、诊断、缓存签名
     ├── local/heldout_plot_decisions.csv
     ├── audit/                      # split、配置、输入/代码/环境/结果/图片 manifest
@@ -100,9 +101,9 @@ held-out/
     └── .work/                      # 未完成的临时结果，用于中断后续算
 ```
 
-六张主图为 `parent_support_bands.png`、`acceptance_rejection_full.png`、`acceptance_rejection_zoom.png`、`rejection95_errorbars.png`、`paired_family_effects.png`、`paired_absolute_values.png`。每组 sensitivity 有 6 张单参数图和 1 张总览；局部图每种方法 21 张，共 62 张 PNG。保留 Arial、300 dpi、画布尺寸、图内图例、family 顺序和配色。
+六张主图为 `centroid_nae_bands.png`、`acceptance_rejection_full.png`、`acceptance_rejection_zoom.png`、`rejection95_errorbars.png`、`paired_family_effects.png`、`paired_absolute_values.png`。每组 sensitivity 有 6 张单参数图和 1 张总览；局部图每种方法 21 张，共 62 张 PNG。保留 Arial、300 dpi、画布尺寸、图内图例、family 顺序和配色。
 
-局部图使用各 known family 距均值最近的真实蛋白作为代表，按整个 held-out cohort 的平均距离选邻域；parent support 使用均值向量，两者不能互换。各模型面板独立拟合，仅统一显示轴范围、刻度和单位长度，不做 Procrustes。实心/空心星形来自原生空间 rejection；t-SNE KDE 是样本密度第 30 百分位等高线，不是 rejection 边界。MDS 保存全体、held-out-involving 和 held-out-reference Stress-1。
+局部图使用各 known family 距均值最近的真实蛋白作为代表，按整个 held-out cohort 的平均距离选邻域；质心 NAE 使用均值向量，两者不能互换。各模型面板独立拟合，仅统一显示轴范围、刻度和单位长度，不做 Procrustes。实心/空心星形来自原生空间 rejection；t-SNE KDE 是样本密度第 30 百分位等高线，不是 rejection 边界。MDS 保存全体、held-out-involving 和 held-out-reference Stress-1。
 
 ## 重跑与校验
 
@@ -129,7 +130,7 @@ bash workflows/held-out.sh configs/cazy_held_out.json all
 bash workflows/held-out.sh configs/peptidase_held_out.json all
 ```
 
-两个配置均启用 ESM2 raw、Direct NCA、L1-conditioned NCA 的 parent support、test 校准 rejection、k/M sensitivity 表和 local t-SNE/MDS。每个 family 的局部图为三个模型横向拼接，所有模型的坐标范围一致。配对差值、配对绝对值和 sensitivity 配对图仍比较 Direct 与 L1-conditioned NCA；raw 的全部 sensitivity 数值在对应 CSV 中。旧的 raw 仅 parent-support 配置仍可使用。
+两个配置均启用 ESM2 raw、Direct NCA、L1-conditioned NCA 的 family-centroid NAE、test 校准 rejection、k/M sensitivity 表和 local t-SNE/MDS。每个 family 的局部图为三个模型横向拼接，所有模型的坐标范围一致。配对差值、配对绝对值和 sensitivity 配对图仍比较 Direct 与 L1-conditioned NCA；raw 的全部 sensitivity 数值在对应 CSV 中。旧的 raw 仅 parent-support 配置仍可使用。
 
 Peptidase 使用 157,161 条 train（259 families）、19,549 条独立 test、1,994 条 held-out（10 families）。test 按相同规则分为 9,722 条 calibration、9,827 条 known evaluation；没有非 known-family test。test 标签由 ProRes 的 `peptidase_protein_test.tsv` 的 classes/families 列导出。输出位于 `outputs/peptidase/held-out/`，局部图每种方法 10 张。CAZy 的 test 与划分保持不变，新增 raw test embedding 不从 shuffled 数据取值。
 

@@ -2,7 +2,7 @@
 
 此文件区分尚未迁移的历史功能和已实现流程。外部原目录保持完整；本仓库旧 unseen 实现已由 held-out 替代。
 
-2026-11-26：heldout_family_evaluation 的 parent support、独立 test 校准 rejection、配对 bootstrap、k/M sensitivity 和局部 t-SNE/MDS 已迁入，详见 [held-out 手册](HELD_OUT.md)。下列历史大包中的其他算法仍不包含。
+2026-11-26：heldout_family_evaluation 的 parent support（2026-12-09 起主指标为 family-centroid NAE）、独立 test 校准 rejection、配对 bootstrap、k/M sensitivity 和局部 t-SNE/MDS 已迁入，详见 [held-out 手册](HELD_OUT.md)。下列历史大包中的其他算法仍不包含。
 
 ## 明确取消
 
@@ -25,7 +25,7 @@
 | held-out plot_nca_local_cases | 新流程已包含独立 MDS；FASTA/序列比对、Procrustes 和其他历史案例分析仍暂缓 |
 | held-out joint PCA visualization | train+unseen 联合拟合 PCA；首版仅 train-fit PCA，防止混入评估 |
 | CAZy exp3/debug_quality | Euclidean、train-only reference、全训练家族等实验口径；没有用普通 Exp3 冒充 |
-| CAZy exp3/knn_family_purity | 蛋白级 family 邻域纯度暂缓；已保留的是 family 质心的 class purity，两者不同 |
+| CAZy exp3/knn_family_purity | 蛋白级 family 邻域纯度暂缓；已保留的是 family 质心的 class NAE，两者不同 |
 | 两套 exp3 compute_train_integration | 未见家族与训练家族的蛋白级邻域整合分析暂缓 |
 | CAZy exp1 raw silhouette、cosine/PCA sweep | 首版统一 PCA 空间 Euclidean OOD silhouette；原始空间及额外距离对照暂缓 |
 | CAZy exp1 非 balanced / IDR-only / density-aware / contour-only / log-ratio | 已恢复 balanced density、三类分面以及单路线/跨路线 silhouette 箱线图；其余绘图变体暂缓 |

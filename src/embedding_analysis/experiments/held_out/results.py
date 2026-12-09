@@ -53,7 +53,9 @@ def write_manifest(output, stage, paths):
 def statistics_paths(config):
     """Declare only files produced by statistics, regardless of previous local runs."""
     paths = [f"tables/{name}.csv" for name in [
-        "parent_per_family", "parent_summary", "parent_paired_effects", "rejection_per_family",
+        "centroid_nae_per_family", "centroid_nae_summary", "centroid_nae_paired_effects",
+        "supplement/parent_support_per_family", "supplement/parent_support_summary",
+        "supplement/parent_support_paired_effects", "rejection_per_family",
         "rejection_operating_points", "rejection_paired_effects", "paired_family_effects",
         "paired_summary", "k_sensitivity_per_family", "k_sensitivity_operating_points",
         "m_sensitivity_per_family"]]
@@ -61,7 +63,7 @@ def statistics_paths(config):
               "artifacts/parent_bootstrap_indices.npz"]
     for model, spec in config["models"].items():
         paths += [f"artifacts/{model}/{name}" for name in ["centroids.npz", "centroid_labels.csv"]]
-        paths += [f"artifacts/scores/{model}/{name}.csv.gz" for name in ["parent_support", "centroid_neighbors"]]
+        paths += [f"artifacts/scores/{model}/{name}.csv.gz" for name in ["centroid_nae", "centroid_neighbors"]]
         if spec["rejection"]:
             for role in ["calibration", "known_evaluation", "held_out"]:
                 path = f"artifacts/scores/{model}/knn_{role}.csv.gz"

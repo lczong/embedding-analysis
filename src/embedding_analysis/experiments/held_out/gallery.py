@@ -10,7 +10,7 @@ from .validation import digest
 
 PAGES = [('index.html', '主结果'), ('index_sensitivity.html', 'k / M sensitivity'),
          ('index_local.html', 'MDS / t-SNE')]
-MAIN = [('parent_support_bands.png', 'Parent support bands'),
+MAIN = [('centroid_nae_bands.png', 'Family-centroid NAE bands'),
         ('acceptance_rejection_full.png', 'Acceptance–rejection · full'),
         ('acceptance_rejection_zoom.png', 'Acceptance–rejection · zoom'),
         ('rejection95_errorbars.png', 'Rejection at 95% calibration'),
@@ -99,7 +99,7 @@ def build_gallery(output):
     _page(output,'index.html','主结果','6 张统计图 · 完整 train reference',main)
     sensitivity = '<section><h2>总览</h2><div class="pair-scroll"><div class="pair">'
     sensitivity += card('k_sensitivity/all_k_per_family.png','k sensitivity · Rejection')
-    sensitivity += card('m_sensitivity/all_M_per_family.png','M sensitivity · Parent support')
+    sensitivity += card('m_sensitivity/all_M_per_family.png','M sensitivity · Family-centroid NAE')
     sensitivity += '</div></div></section>'
     sizes = set()
     for folder,prefix in [('k_sensitivity','k'),('m_sensitivity','M')]:
@@ -109,9 +109,9 @@ def build_gallery(output):
     for size in sorted(sizes):
         sensitivity += f'<section><h2>k = {size} / M = {size}</h2><div class="pair-scroll"><div class="pair">'
         sensitivity += card(f'k_sensitivity/k{size:02d}_per_family.png',f'Rejection · k = {size}')
-        sensitivity += card(f'm_sensitivity/M{size:02d}_per_family.png',f'Parent support · M = {size}')
+        sensitivity += card(f'm_sensitivity/M{size:02d}_per_family.png',f'Family-centroid NAE · M = {size}')
         sensitivity += '</div></div></section>'
-    _page(output,'index_sensitivity.html','k / M sensitivity','左侧 rejection，右侧 parent support',sensitivity)
+    _page(output,'index_sensitivity.html','k / M sensitivity','左侧 rejection，右侧 family-centroid NAE',sensitivity)
     families = set()
     for method in ['mds','tsne']:
         families.update(Path(name).stem for name in available

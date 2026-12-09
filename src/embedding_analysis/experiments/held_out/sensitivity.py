@@ -16,5 +16,6 @@ def calculate(scores, parent, config, output):
             points.append(dict(model=model, k=k, **point))
     pd.concat(rows, ignore_index=True).to_csv(output / "tables/k_sensitivity_per_family.csv", index=False)
     pd.DataFrame(points).to_csv(output / "tables/k_sensitivity_operating_points.csv", index=False)
-    parent[parent.M.isin(config.get("sensitivity_M", config["parent_M"]))].to_csv(
+    parent = parent[parent.M.isin(config.get("sensitivity_M", config["parent_M"]))]
+    parent.drop(columns=["support", "maximum_possible_support"], errors="ignore").to_csv(
         output / "tables/m_sensitivity_per_family.csv", index=False)

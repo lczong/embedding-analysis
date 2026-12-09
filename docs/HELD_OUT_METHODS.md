@@ -6,7 +6,7 @@ All proteins are L2-normalized in their native embedding spaces, using float32 a
 
 Train proteins supply known-family centroids and the protein kNN reference pool. Held-out families are absent from train. Only test proteins whose family occurs in train are eligible for known calibration/evaluation. Within each eligible family, sort IDs by the SHA256 digest of `42`, a literal tab character, and the sequence ID. Assign the first floor(n/2) proteins to calibration and the rest to known evaluation; singleton families therefore enter evaluation only. Align all arrays by sequence ID and sort each role lexically by ID. Trained embeddings and the independence of the supplied test set are inputs to this evaluation; the workflow does not retrain models or establish training provenance.
 
-## Parent support
+## Family-centroid NAE
 
 For known family $g$, form the float64 arithmetic mean of its normalized training proteins:
 
@@ -17,16 +17,19 @@ $$
 Centroids are not normalized again. Each held-out protein queries all known-family centroids by Euclidean distance. Ties follow lexical known-family order. If $g_j(x)$ is the family of the jth nearest centroid and $c$ denotes the parent class, define
 
 $$
-p_M(x)=\frac{1}{M}\sum_{j=1}^{M}\mathbf 1\{c(g_j(x))=c(x)\}.
+h_M(x)=\sum_{j=1}^{M}\mathbf 1\{c(g_j(x))=c(x)\},\qquad
+\mathrm{NAE}_M(x)=\frac{N h_M(x)-M N_c}{N\min(M,N_c)-M N_c},
 $$
+
+where $N$ is the number of known families and $N_c$ the number in the query's parent class. 0 is the chance expectation and 1 the attainable maximum; negative scores are not clipped. The raw proportion $p_M=h_M/M$ (formerly the main metric, parent support) uses the same neighbors and is kept in `tables/supplement/`.
 
 Average within each held-out family and then equally across the $F=21$ held-out families:
 
 $$
-S_{f,M}=\frac{1}{n_f}\sum_{x\in f}p_M(x),\qquad S_M=\frac{1}{F}\sum_f S_{f,M}.
+S_{f,M}=\frac{1}{n_f}\sum_{x\in f}\mathrm{NAE}_M(x),\qquad S_M=\frac{1}{F}\sum_f S_{f,M}.
 $$
 
-Queries remain individual proteins. No held-out centroid, parent prefilter, or neighbor removal is used. The calculation grid is $M=1,3,5,10,15,20,50$. The original support curve displays $M=1,3,5,10,15$; sensitivity panels display $M=1,3,5,10,20,50$. The package requires $M$ not to exceed the total number of known families. It allows $M>N_c$, keeps the denominator $M$, and records the ceiling $\min(1,N_c/M)$ for each parent class.
+Queries remain individual proteins. No held-out centroid, parent prefilter, or neighbor removal is used. The calculation grid is $M=1,3,5,10,15,20,50$. The main curve displays $M=1,3,5,10,15$; sensitivity panels display $M=1,3,5,10,20,50$. $M$ must be below the number of known families, where NAE is undefined. $M>N_c$ is allowed: NAE can still reach 1, whereas raw support is capped at $\min(1,N_c/M)$.
 
 For 95% pointwise intervals, draw 21 family indices with replacement 50,000 times using NumPy's default RNG, seed 42, from lexical held-out-family order. Use the same draws across models and neighborhood sizes. Report the 2.5th and 97.5th percentiles of resampled macro means. Paired differences are formed before averaging. These are pointwise intervals, not simultaneous bands. Comparisons between native spaces do not isolate dimensionality from training effects.
 
@@ -73,7 +76,7 @@ Report percentile 95% intervals for each model and for the paired difference. Po
 
 ## Paired family effects
 
-For each held-out family, calculate L1-conditioned minus Direct support at $M=10$, and the rejection difference at each model's calibration-only 95% threshold. Counts, family identities and parents must match across metrics. The top row is the arithmetic family-macro mean difference with its paired CI. The support CI uses the parent bootstrap; the rejection CI uses the calibration-inclusive bootstrap. Values in the plot are percentage points; tables store fractions.
+For each held-out family, calculate L1-conditioned minus Direct centroid NAE at $M=10$, and the rejection difference at each model's calibration-only 95% threshold. Counts, family identities and parents must match across metrics. The top row is the arithmetic family-macro mean difference with its paired CI. The NAE CI uses the parent bootstrap; the rejection CI uses the calibration-inclusive bootstrap. Rejection differences are plotted in percentage points and stored as fractions; NAE differences are plotted as stored.
 
 Families are grouped GH, GT, CBM, PL, CE, AA, then sorted within group by rejection difference, with the numeric family suffix breaking ties. Green/red/gray encode positive/negative/zero point estimates and do not indicate family-specific significance.
 # v1.1：统一完整 train reference
@@ -83,11 +86,11 @@ Families are grouped GH, GT, CBM, PL, CE, AA, then sorted within group by reject
 
 Parent 计算网格为 $M=1,3,5,10,15,20,50$，原三模型曲线仍显示 $1,3,5,10,15$，
 敏感性图显示 $1,3,5,10,20,50$。大 $M$ 允许超过同 class 的 known-family 数量 $N_c$，
-不改变分母；上限为 $\min(1,N_c/M)$。Rejection 网格为 $k=1,3,5,10,20,50$，
+NAE 按可达最大值归一；原始比例的上限为 $\min(1,N_c/M)$。Rejection 网格为 $k=1,3,5,10,20,50$，
 各模型各 k 独立校准，主配对图和局部接受/拒绝标记仍使用 $k=10$。
 
 局部图按 held-out cohort 到各 known-family 代表蛋白的平均欧氏距离取最近 10 个家族。
-代表为完整 train 家族内距算术均值最近的真实蛋白；不是 parent support 使用的均值向量。
+代表为完整 train 家族内距算术均值最近的真实蛋白；不是质心 NAE 使用的均值向量。
 选中家族的全部 train 和全部 held-out 蛋白参与独立拟合。共用轴范围是显示设置，
 不改变原始坐标，也不意味着独立 t-SNE 的二维距离可直接跨模型解释。
 

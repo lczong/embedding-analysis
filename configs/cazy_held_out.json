@@ -199,7 +199,7 @@
           "marker": "^"
         }
       },
-      "parent_support": {
+      "centroid_nae": {
         "size_inches": [
           6.4,
           4.9

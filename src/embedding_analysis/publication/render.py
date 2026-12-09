@@ -16,9 +16,9 @@ ROOT = Path(__file__).resolve().parents[3]
 KINDS = {'binary': 'binary', 'overview_classes': 'overview', 'overview_families': 'overview',
          'boundary_balanced': 'boundary', 'multilabel_combos': 'multilabel',
          'boundary_silhouette': 'boundary', 'multilabel_ba': 'multilabel',
-         'centroid_purity': 'centroid', 'performance': 'performance',
+         'centroid_nae': 'centroid', 'performance': 'performance',
          'nae_survival': 'nae', 'nae_matrix': 'nae'}
-TABLE_KINDS = {'boundary_silhouette', 'multilabel_ba', 'centroid_purity', 'performance', 'nae_survival', 'nae_matrix'}
+TABLE_KINDS = {'boundary_silhouette', 'multilabel_ba', 'centroid_nae', 'performance', 'nae_survival', 'nae_matrix'}
 
 
 def safe_name(value):
@@ -64,7 +64,7 @@ def resolve_source(spec, root=ROOT):
             'inputs_sha256': {name: file_digest(path/name) for name in FILES},
             'rows': {name: len(frame) for name, frame in data.items()}}
     logical = ('metrics.csv' if kind == 'performance' else 'summary.csv'
-               if kind == 'centroid_purity' else 'samples.csv' if table else 'coordinates.csv')
+               if kind == 'centroid_nae' else 'samples.csv' if table else 'coordinates.csv')
     if logical not in meta['artifacts'] or not ready(path):
         raise ValueError(f'Incomplete or changed source artifacts: {path}')
     coordinates = artifact_file(path, logical)
@@ -85,9 +85,9 @@ def resolve_source(spec, root=ROOT):
             'checkpoint': str(path.relative_to(root)),
             'manifest_sha256': file_digest(path / 'manifest.json'),
             'signature': meta.get('signature'), 'metrics_sha256': digest, 'rows': len(data)}
-    if kind == 'centroid_purity':
-        from .figures import selected_purity
-        selected_purity(data, spec['selection'])
+    if kind == 'centroid_nae':
+        from .figures import selected_centroid_nae
+        selected_centroid_nae(data, spec['selection'])
         if source.get('summary_sha256') and source['summary_sha256'] != digest:
             raise ValueError(f'Locked summary changed: {path}')
         return data, meta['config'], {
@@ -178,6 +178,7 @@ def render_panel(destination, panel_id, spec, style, data, cfg, provenance, conf
                       ROOT/'src/embedding_analysis/experiments/boundary/plotting.py',
                       ROOT/'src/embedding_analysis/experiments/multilabel/plotting.py',
                       ROOT/'src/embedding_analysis/experiments/centroid/plotting.py',
+                      ROOT/'src/embedding_analysis/experiments/centroid/metrics.py',
                       ROOT/'src/embedding_analysis/experiments/performance/plotting.py',
                       ROOT/'src/embedding_analysis/experiments/performance/tables.py',
                       ROOT/'src/embedding_analysis/experiments/multilabel/spatial.py',

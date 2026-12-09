@@ -29,22 +29,23 @@ def selected_performance(data, selection):
     return selected
 
 
-def selected_purity(data, selection):
+def selected_centroid_nae(data, selection):
     required = {'route', 'metric', 'k', 'value'}
     if not required <= set(data.columns):
         raise ValueError('Missing centroid summary columns')
     routes = selection['routes']
     if not routes or len(set(routes)) != len(routes):
         raise ValueError('Select distinct, nonempty routes')
-    selected = data[(data.metric == 'knn_class_purity') & data.route.isin(routes)].copy()
+    from ..experiments.centroid.metrics import NAE
+    selected = data[(data.metric == NAE) & data.route.isin(routes)].copy()
     if set(routes) != set(selected.route):
-        raise ValueError('Missing centroid purity routes')
+        raise ValueError('Missing centroid NAE routes; rerun centroid metrics and summary')
     if selected.duplicated(['route', 'k']).any():
         raise ValueError('Duplicate centroid route/k values')
     if not np.isfinite(selected[['k', 'value']].to_numpy()).all():
-        raise ValueError('Nonfinite centroid purity values')
-    if not selected.value.between(0, 1).all() or (selected.k < 1).any() or (selected.k % 1 != 0).any():
-        raise ValueError('Invalid centroid purity values or k')
+        raise ValueError('Nonfinite centroid NAE values')
+    if (selected.value > 1).any() or (selected.k < 1).any() or (selected.k % 1 != 0).any():
+        raise ValueError('Invalid centroid NAE values or k')
     if len({tuple(sorted(g.k)) for _, g in selected.groupby('route')}) != 1:
         raise ValueError('Centroid routes must use the same k values')
     return selected.set_index('route').loc[routes].reset_index()
@@ -136,9 +137,9 @@ def build_figure(data, cfg, spec, style):
     fig = plt.figure(figsize=style['size_inches'])
     ax = fig.add_axes(style['axes_rect'])
     try:
-        if kind == 'centroid_purity':
-            from ..experiments.centroid.plotting import draw_purity_compact
-            selected = selected_purity(data, selection)
+        if kind == 'centroid_nae':
+            from ..experiments.centroid.plotting import draw_nae_compact
+            selected = selected_centroid_nae(data, selection)
             ci_style = style.get('ci_style', cfg.get('plot', {}).get('centroid', {}).get('ci_style', 'errorbar'))
             if 'ci_style' in style:
                 if not {'ci_low', 'ci_high'} <= set(selected.columns) or not np.isfinite(selected[['ci_low', 'ci_high']].to_numpy()).all():
@@ -147,11 +148,14 @@ def build_figure(data, cfg, spec, style):
                 'ci_style': ci_style,
                 'route_labels': style.get('route_labels', {}),
                 'route_colors': style.get('route_colors', {})}}})
-            handles = draw_purity_compact(ax, selected, effective)
+            handles = draw_nae_compact(ax, selected, effective)
             if 'ylim' in style:
                 lower, upper = style['ylim']
                 if not np.isfinite([lower, upper]).all() or lower >= upper:
                     raise ValueError('Invalid centroid ylim')
+                shown = selected[[c for c in ['value', 'ci_low'] if c in selected]].min().min()
+                if shown < lower:
+                    raise ValueError(f'Centroid ylim hides values down to {shown:.3f}')
                 ax.set_ylim(lower, upper)
                 ax.set_yticks(np.arange(np.ceil(lower * 5) / 5, min(upper, 1) + .001, .2))
             details = {'routes': selection['routes'], 'rows': len(selected),

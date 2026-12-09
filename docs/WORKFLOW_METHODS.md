@@ -14,7 +14,7 @@
 | binary | 目标酶与非目标训练序列在表示空间中如何分布？ | train、non_target_train | 两组联合拟合 PCA 后二维展示 |
 | boundary | 目标训练分布与三类探测序列的分离程度如何？ | train、ood、shuffled、idr | 每条探测序列；train-fit PCA 空间 |
 | multilabel | 多标签序列是否接近其所属大类质心的重心？ | train、multi | 每条多标签序列；train-fit PCA 空间 |
-| held-out | 未见 family 是否保留 parent support，并能否通过校准阈值识别？ | train、test、unseen | 蛋白 query / family 汇总；逐行 L2 原生空间 |
+| held-out | 未见 family 是否保留 parent class 组织，并能否通过校准阈值识别？ | train、test、unseen | 蛋白 query / family 汇总；逐行 L2 原生空间 |
 | centroid | 不同 family 之间是否保留更高层级 class 结构？ | train | 全部非空 family 质心；逐行 L2 原生空间 |
 | performance | 不同表示在测试集上的 1-NN 分类性能如何？ | 已生成的测试报告 | 上游原始 embedding；本流程仅导入指标 |
 
@@ -212,15 +212,15 @@ bash workflows/multilabel.sh configs/cazy.json esm2__l1-ft-ce metric-plots
 
 核心代码：[metrics.py](../src/embedding_analysis/experiments/multilabel/metrics.py)、[spatial.py](../src/embedding_analysis/experiments/multilabel/spatial.py)、[summary.py](../src/embedding_analysis/experiments/multilabel/summary.py)。
 
-## 7. Held-out：未见 family 的 parent support 与 rejection
+## 7. Held-out：未见 family 的 family-centroid NAE 与 rejection
 
 此流程替代旧 unseen 的 PCA 聚类质量分析，联合比较 ESM2、Direct NCA 和 L1-conditioned NCA。原始 embedding 按 float32 逐行 L2 归一化，定量分析不做 PCA。完整 train 同时提供 known-family 均值质心和蛋白 kNN 参考；held-out family 不出现在 train 中。
 
-**Parent support。** 每条 held-out 蛋白查询全部 known-family 均值质心，计算最近 $M$ 个质心中 parent class 一致的比例。先在每个 held-out family 内平均，再对 family 等权平均；质心不二次归一化，也不预先按 parent class 筛选邻居。三个模型共用配对 family bootstrap，默认 50,000 次，报告逐点 95% 区间。
+**Family-centroid NAE。** 每条 held-out 蛋白查询全部 known-family 均值质心，由最近 $M$ 个质心中 parent class 一致的个数计算 NAE（0 为随机期望，1 为该 parent 可达的最大值，不截断）。原始比例（parent support）只保留在 `tables/supplement/`。先在每个 held-out family 内平均，再对 family 等权平均；质心不二次归一化，也不预先按 parent class 筛选邻居。三个模型共用配对 family bootstrap，默认 50,000 次，报告逐点 95% 区间。
 
 **Rejection。** 两个 NCA 模型以完整 train 做精确 FAISS 蛋白 kNN，分数是第 $k$ 个邻居的 Euclidean 距离。独立 test 的 known families 内按 seed 与 ID 的 SHA256 排序，前一半向下取整作 calibration，其余作 known evaluation。每个模型、每个 $k$ 单独以 calibration 的蛋白加权 95% `higher` 分位数定阈值；阈值相等时接受。Known acceptance 按蛋白加权，held-out rejection 按 family 等权。默认 2,000 次配对 bootstrap 同时纳入 calibration family 内蛋白重采样与 held-out family 重采样；不使用 held-out 或 evaluation 结果选择阈值。
 
-**局部图。** 每个 known family 用距均值最近的真实 train 蛋白作代表；按整个 held-out cohort 到这些代表的平均距离选择最近 10 个 known families，保留所选家族的全部 train 和全部 held-out 蛋白，分别拟合 sklearn t-SNE / metric MDS。代表蛋白与 parent support 的均值质心定义不同。共享显示范围不改变独立拟合的坐标；图上的接受/拒绝标记来自原生空间的 $k=10$ 分数。
+**局部图。** 每个 known family 用距均值最近的真实 train 蛋白作代表；按整个 held-out cohort 到这些代表的平均距离选择最近 10 个 known families，保留所选家族的全部 train 和全部 held-out 蛋白，分别拟合 sklearn t-SNE / metric MDS。代表蛋白与质心 NAE 的均值质心定义不同。共享显示范围不改变独立拟合的坐标；图上的接受/拒绝标记来自原生空间的 $k=10$ 分数。
 
 ```bash
 bash workflows/held-out.sh configs/cazy_held_out.json all
@@ -237,10 +237,13 @@ Shell 参数为 `CONFIG STEP [VERSION]`，不传单 route。单步依次为 `met
 设保留 $F$ 个 family，质心 $c_f$ 的 class 为 $y_f$，其 Euclidean 最近 $k$ 个其他 family 质心集合为 $\mathcal N_k(f)$：
 
 $$
-P(k)=\frac{1}{F}\sum_{f=1}^F\frac{1}{k}\sum_{g\in\mathcal N_k(f)}\mathbf 1[y_g=y_f].
+h_f=\sum_{g\in\mathcal N_k(f)}\mathbf 1[y_g=y_f],\qquad
+\mathrm{NAE}_f(k)=\frac{N h_f-kM_f}{N\min(k,M_f)-kM_f},\qquad N=F-1.
 $$
 
-默认 $k=1,3,5,10,15$。自身按样本索引排除，避免重合质心时误删邻居；family 数必须大于最大 $k$，程序不会自动缩小 $k$，也不按 class 大小截断。每个 family 等权，不按其序列数加权。非自身距离并列时，没有额外声明按 family 名排序的 tie-break。
+$M_f$ 是其余 family 中与 $f$ 同 class 的个数。0 为随机期望，1 为可达最大值，负值不截断；$M_f=0$ 时无定义，排除并计数，不记为 0。报告值为 family 等权平均。
+
+默认 $k=1,3,5,10,15$。自身按样本索引排除，避免重合质心时误删邻居；family 数必须大于最大 $k$，程序不会自动缩小 $k$，也不按 class 大小截断。每个 family 等权，不按其序列数加权。距离并列时按 family 名字典序。
 
 另计算三个方面：质心按 class 分组的 Euclidean silhouette；同 class family 质心对距离的中位数；不同 class 质心对距离的中位数及二者之比。每个无序质心对计一次，分母为零时距离比为 NaN。这里 pairwise 中位数并非各 class 中位数的等权平均。
 
@@ -248,9 +251,9 @@ $$
 bash workflows/centroid.sh configs/cazy.json esm2__l2-frozen-nca all
 ```
 
-这里 `all` 依次执行 metrics、visualization、metric-plots。Centroid 的 visualization 是归一化原生空间的质心距离热图，不运行 t-SNE / UMAP。`centroids.csv` 保存 family、class、样本数和原生坐标 E1…En；`metrics.csv` 保存 purity 曲线、置信区间及其他指标。
+这里 `all` 依次执行 metrics、visualization、metric-plots。Centroid 的 visualization 是归一化原生空间的质心距离热图，不运行 t-SNE / UMAP。`centroids.csv` 保存 family、class、样本数和原生坐标 E1…En；`metrics.csv` 保存 NAE 曲线（`family_centroid_nae`）、同一邻居的原始比例（`same_class_fraction`，仅供核对）、置信区间及其他指标；`centroid_nae_by_family.csv` 保存逐 family 计数与分数，summary 另给出路线间配对差 `paired_effects.csv`。
 
-跨 route 比较应检查 family 集合是否相同；当前算法不自动取 family 交集。Purity 的逐点 95% percentile 区间对 query families 做 2,000 次有放回重采样，seed=42；各 $k$ 共用抽样，不按 class 分层、不重建邻居图、不重复训练，因此不表示训练不确定性。核心代码：[metrics.py](../src/embedding_analysis/experiments/centroid/metrics.py)、[plotting.py](../src/embedding_analysis/experiments/centroid/plotting.py)。
+跨 route 比较应检查 family 集合是否相同；当前算法不自动取 family 交集。NAE 的逐点 95% percentile 区间对 query families 做 50,000 次有放回重采样，seed=42；各 $k$ 共用抽样，不按 class 分层、不重建邻居图、不重复训练，因此不表示训练不确定性。核心代码：[metrics.py](../src/embedding_analysis/experiments/centroid/metrics.py)、[plotting.py](../src/embedding_analysis/experiments/centroid/plotting.py)。
 
 ## 9. Performance：测试集 1-NN 报告导入
 

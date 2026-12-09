@@ -259,7 +259,7 @@ bash workflows/held-out.sh configs/cazy_held_out.json local
 bash workflows/held-out.sh configs/cazy_held_out.json local-plots
 ```
 
-此入口接受 `CONFIG STEP [VERSION]`，不接受单 route。三个模型的 parent support、rejection 和 bootstrap，以及两条 NCA 的配对比较 在同一比较组中计算；无 PCA/sample/UMAP 步骤。局部坐标可以独立计算，局部绘图同时依赖 statistics 和 local 两阶段。`all` 按上述顺序运行，`gallery` 单独更新三个图集页面。
+此入口接受 `CONFIG STEP [VERSION]`，不接受单 route。三个模型的 family-centroid NAE、rejection 和 bootstrap，以及两条 NCA 的配对比较 在同一比较组中计算；无 PCA/sample/UMAP 步骤。局部坐标可以独立计算，局部绘图同时依赖 statistics 和 local 两阶段。`all` 按上述顺序运行，`gallery` 单独更新三个图集页面。
 
 输出为 `outputs/cazy/held-out/`（指定版本时位于 `outputs/cazy/_versions/<version>/held-out/`）。图片在 `figures/`，统计表在 `tables/`，分数、坐标、配置、输入/结果哈希和缓存在 `artifacts/`。图集为 workflow 根目录的 `index.html`、`index_sensitivity.html`、`index_local.html`；系统 RESULTS 索引链接主图集。
 
@@ -277,9 +277,9 @@ bash workflows/centroid.sh configs/cazy.json esm2__l0-ft-ce metric-plots
 
 只需要 train，逐序列 L2 归一化原始 embedding 后，对全部非空 family 求均值质心。质心不再归一化，不做 PCA，固定 k 且不按 class 大小截断。每个 family 必须属于一个 class。此实验不做 t-SNE/UMAP，空间展示是质心距离热图。
 
-绘图参照旧 CAZy `metrics/src/knn_purity.py` 和 Peptidase `metrics/src/class_structure.py`：Arial、300 dpi，纯度曲线纵轴固定 0–1，粉色表示 Direct L2 NCA，红色表示 L1-conditioned L2 NCA，图内使用带边框图例。热图使用 `viridis_r`，按既有 class 顺序及 family 名称排列，带顶部/左侧 class 色带、class 分界线和稀疏 family 标签。色带与标签分别布局，避免旧图中的重叠。
+绘图参照旧 CAZy `metrics/src/knn_purity.py` 和 Peptidase `metrics/src/class_structure.py`：Arial、300 dpi，NAE 曲线纵轴从 0（随机期望）到 1，出现负值时向下扩展，粉色表示 Direct L2 NCA，红色表示 L1-conditioned L2 NCA，图内使用带边框图例。热图使用 `viridis_r`，按既有 class 顺序及 family 名称排列，带顶部/左侧 class 色带、class 分界线和稀疏 family 标签。色带与标签分别布局，避免旧图中的重叠。
 
-可用 `plot.centroid` 覆盖 `font`、`dpi`、`purity_figsize`、`heatmap_figsize`、`class_order`、`route_labels` 和 `route_colors`；文件格式仍遵循 `plot.formats`。这些配置仅影响绘图，不改变指标。
+可用 `plot.centroid` 覆盖 `font`、`dpi`、`nae_figsize`、`heatmap_figsize`、`class_order`、`route_labels` 和 `route_colors`；文件格式仍遵循 `plot.formats`。这些配置仅影响绘图，不改变指标。
 
 原始 ESM2 基线使用 `esm2` route，图例显示为 `ESM2`（灰色）。与两种 NCA 路线对比时，先分别完成三个 route 的指标，再生成汇总：
 
@@ -294,9 +294,10 @@ bash workflows/centroid.sh configs/cazy.json esm2 all
 | `artifacts/<route>/metrics/centroids.csv` | family_label、class_label、n_sequences、E1...En |
 | `tables/<route>/metrics.csv` | metric、k、value |
 | `figures/<route>/centroid_distances.*` | 按 class/family 排序的 Euclidean 距离热图 |
-| `figures/<route>/knn_class_purity.*` | 不同 k 的同 class 邻居比例 |
+| `tables/<route>/centroid_nae_by_family.csv` | 逐 family 的 N、M、命中数、原始比例和 NAE |
+| `figures/<route>/family_centroid_nae.*` | 不同 k 的 family-centroid NAE |
 
-metric 包括 knn_class_purity、class_silhouette、median_within_class、median_between_class、between_over_within。只有第一个使用 k，其他行 k 为空。默认 k 为 1、3、5、10、15，总 family 数需大于最大 k。这是质心结构指标，不是已取消的 kNN OOD score。
+metric 包括 family_centroid_nae、same_class_fraction（原始比例，仅供核对）、class_silhouette、median_within_class、median_between_class、between_over_within。只有前两个使用 k，其他行 k 为空。默认 k 为 1、3、5、10、15，总 family 数需大于最大 k。这是质心结构指标，不是已取消的 kNN OOD score。
 
 ## 跨路线汇总
 
@@ -315,7 +316,7 @@ Boundary、Multilabel、Centroid 各有自己的 summary 入口。先完成要�
 | --- | --- | --- |
 | Boundary | 带 route 的 summary.csv 与逐样本 samples.csv | silhouette.*；按路线分组的三类 target 箱线图 |
 | Multilabel | 带 route 的 summary.csv 与逐样本 samples.csv | ba_ftce.*、ba_frozen_nca.*（CAZy）；双 class 组合的逐样本 BA 分组 violin |
-| Centroid | 带 route 的 metrics 长表 summary.csv | knn_class_purity.*；不同 k 的纯度 |
+| Centroid | 带 route 的 metrics 长表 summary.csv，路线间配对差 paired_effects.csv | family_centroid_nae.*；不同 k 的 NAE |
 
 Overview 和 binary 没有指标汇总入口。Held-out 在同一个 metrics 步骤内完成多模型配对汇总，不使用单 route summary。空数据不一定生成图，应查看表头、行数和跳过记录。
 
@@ -518,14 +519,14 @@ bash workflows/centroid.sh configs/cazy.json esm2__l1-ft-ce__l2-frozen-nca all
 
 Peptidase 使用 `configs/peptidase.json`。需要额外 k 时用 `centroid.py metrics --ks ...`；
 绘图读取 metrics 的配置。可用 `--version NAME` 隔离产物。
-`purity_by_family.csv` 保存逐 family 明细；`space.json` 记录 L2 原空间计算口径。
+`centroid_nae_by_family.csv` 保存逐 family 明细；`space.json` 记录 L2 原空间计算口径。
 旧 PCA/截断 k 对照是历史实验，不能再通过当前入口运行；旧产物不会自动迁移。
 
 ### Centroid 逐点 95% bootstrap 区间
 
-metrics 默认对逐 family purity 做 2,000 次有放回重采样，使用全局 `seed`。
+metrics 默认对逐 family NAE 做 50,000 次有放回重采样，使用全局 `seed`。
 `experiments.centroid.bootstrap.n_resamples` 控制重复次数。
-`metrics.csv` 的 purity 行新增 `ci_low` / `ci_high`，其他指标留空；
+`metrics.csv` 的 NAE 和原始比例行含 `ci_low` / `ci_high`，其他指标留空；
 `bootstrap.json` 保存采样单位、次数、种子、family 数和固定近邻图的口径。
 单路线、跨路线及 compact 绘图默认用带端帽的误差线展示逐点区间。
 将 `plot.centroid.ci_style` 设为 `shaded` 可改为阴影，设为 `errorbar` 恢复误差线。

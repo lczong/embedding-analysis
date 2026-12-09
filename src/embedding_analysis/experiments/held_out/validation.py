@@ -37,7 +37,10 @@ def versions():
 
 
 def source_manifest():
-    return {p.name: digest(p) for p in sorted(Path(__file__).parent.glob("*.py"))}
+    package = Path(__file__).parent
+    sources = {p.name: digest(p) for p in sorted(package.glob("*.py"))}
+    # Shared NAE scoring lives with the train-centroid workflow.
+    return {**sources, "centroid/metrics.py": digest(package.parent / "centroid/metrics.py")}
 
 
 def cached(path, binding):
