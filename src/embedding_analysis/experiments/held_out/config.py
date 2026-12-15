@@ -43,6 +43,7 @@ def load_config(path):
     require(config["paired_parent_M"] in config["parent_M"], "Paired M must be in the support grid")
     config.setdefault("rejection_ks", [config["rejection_k"]])
     positive_grid(config["rejection_ks"], "k grid")
+    require(config.setdefault("distance_aggregation", "kth") in ("kth", "mean"), "Invalid distance_aggregation")
     require(type(config["rejection_k"]) is int and config["rejection_k"] in config["rejection_ks"],
             "Primary k missing from grid")
     comparison = config["comparison"]

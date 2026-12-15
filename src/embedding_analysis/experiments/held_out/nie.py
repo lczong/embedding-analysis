@@ -1,4 +1,4 @@
-"""Neighbourhood Isolation Excess: the kth-neighbor distance as a known-calibration mid-rank.
+"""Neighbourhood Isolation Excess: the selected distance score as a known-calibration mid-rank.
 
 U(q) = (#cal < s + 0.5 #cal == s) / n_cal and NIE = 2U - 1, in [-1, 1]. 0 means as isolated as a
 typical known protein. A weighted mean of U is the calibration-versus-query AUROC, so it

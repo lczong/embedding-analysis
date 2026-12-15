@@ -78,7 +78,11 @@ def plot_all(output, style_path, *, destination=None):
         axis_style(ax)
         return fig, ax
 
+    mean = config.get("distance_aggregation") == "mean"
+
     def save(fig, stem, square_axes=None, formats=()):
+        if mean:
+            formats = VECTOR
         exports.append(save_figure(fig, destination, f"figures/{stem}.png", style["dpi"], square_axes, formats=formats))
 
     fig, ax = panel("centroid_nae")
@@ -99,30 +103,34 @@ def plot_all(output, style_path, *, destination=None):
                ncol=3, frameon=False, fontsize=style["legend_fontsize"], handlelength=2, columnspacing=1.4)
     save(fig, "centroid_nae_bands", formats=VECTOR)
 
-    for xmin, stem in [(0, "acceptance_rejection_full"), (90, "acceptance_rejection_zoom")]:
-        fig, ax = panel("acceptance_rejection")
-        ax.set_box_aspect(1)
-        for model in nca:
-            s = style["models"][model]
-            curve = curves[curves.model.eq(model)].sort_values("threshold", kind="stable")
-            point = points.loc[model]
-            ax.plot(curve.known_acceptance*100, curve.heldout_rejection*100, color=s["color"], lw=2)
-            ax.plot(point.known_acceptance*100, point.heldout_rejection*100,
-                    marker=s["marker"], ms=7, color=s["color"], linestyle="none",
-                    markeredgecolor="white", markeredgewidth=.6)
-        ax.axvline(95, color="#999999", lw=.85, ls="--", zorder=0)
-        ax.set(xlim=(xmin, 100), ylim=(0, 101), yticks=np.arange(0, 101, 20),
-               xticks=[90, 92.5, 95, 97.5, 100] if xmin else np.arange(0, 101, 20))
-        ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
-        labels(ax, "Known acceptance (%)", "Held-out rejection (%)")
-        # Near 95% acceptance the weakest curve runs along the bottom, so the zoom legend goes on top.
-        ax.legend(handles=handles(nca, auc=True), loc="upper right" if xmin else "lower left",
-                  bbox_to_anchor=(1., 1.) if xmin else (.02, .025),
-                  frameon=bool(xmin), facecolor="white", edgecolor="#D0D0D0", framealpha=.92,
-                  fancybox=True, borderpad=.6 if xmin else .4,  # full panel: unframed, unchanged
-                  fontsize=8, handlelength=1.6, handletextpad=.5,
-                  title="Full-range AUROC; family-mean NIE" if xmin else None, title_fontsize=8)
-        save(fig, stem, square_axes=ax, formats=VECTOR)
+    if mean and config["calibration_target"] == .95:
+        from .survival import curves as survival_curves, plot
+        plot(style, nca, isolation, curves, points, survival_curves(table("nie_per_protein.csv.gz")), save)
+    else:
+        for xmin, stem in [(0, "acceptance_rejection_full"), (90, "acceptance_rejection_zoom")]:
+            fig, ax = panel("acceptance_rejection")
+            ax.set_box_aspect(1)
+            for model in nca:
+                s = style["models"][model]
+                curve = curves[curves.model.eq(model)].sort_values("threshold", kind="stable")
+                point = points.loc[model]
+                ax.plot(curve.known_acceptance*100, curve.heldout_rejection*100, color=s["color"], lw=2)
+                ax.plot(point.known_acceptance*100, point.heldout_rejection*100,
+                        marker=s["marker"], ms=7, color=s["color"], linestyle="none",
+                        markeredgecolor="white", markeredgewidth=.6)
+            ax.axvline(95, color="#999999", lw=.85, ls="--", zorder=0)
+            ax.set(xlim=(xmin, 100), ylim=(0, 101), yticks=np.arange(0, 101, 20),
+                   xticks=[90, 92.5, 95, 97.5, 100] if xmin else np.arange(0, 101, 20))
+            ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+            labels(ax, "Known acceptance (%)", "Held-out rejection (%)")
+            # Near 95% acceptance the weakest curve runs along the bottom, so the zoom legend goes on top.
+            ax.legend(handles=handles(nca, auc=True), loc="upper right" if xmin else "lower left",
+                      bbox_to_anchor=(1., 1.) if xmin else (.02, .025),
+                      frameon=bool(xmin), facecolor="white", edgecolor="#D0D0D0", framealpha=.92,
+                      fancybox=True, borderpad=.6 if xmin else .4,  # full panel: unframed, unchanged
+                      fontsize=8, handlelength=1.6, handletextpad=.5,
+                      title="Full-range AUROC; family-mean NIE" if xmin else None, title_fontsize=8)
+            save(fig, stem, square_axes=ax, formats=VECTOR)
 
     def errorbars(table, columns, scale, fmt, ylabel, stem):
         fig, ax = panel("rejection95")

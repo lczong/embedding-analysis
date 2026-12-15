@@ -39,3 +39,12 @@ def protein_neighbors(index, queries, reference, k=10, batch_size=256):
         np.testing.assert_allclose(distances[q], brute, atol=2e-5, rtol=0)
         max_error = max(max_error, float(np.max(np.abs(distances[q] - brute))))
     return distances, indices, max_error
+
+
+def aggregate_distances(distances, k, aggregation="kth"):
+    """Reduce sorted Euclidean (not squared) FAISS distances."""
+    require(aggregation in ("kth", "mean"), "Invalid distance_aggregation")
+    require(0 < k <= distances.shape[1], "Invalid k")
+    if aggregation == "mean":
+        return distances[:, :k].mean(axis=1, dtype=np.float64)
+    return distances[:, k - 1]

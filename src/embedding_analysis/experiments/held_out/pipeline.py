@@ -8,7 +8,7 @@ from . import centroid_nae, nie, paired_effects, rejection
 from .config import load_config
 from .results import statistics_paths, write_manifest
 from .data import COLUMNS, normalized_embeddings, read_metadata, resolve_input
-from .neighbors import protein_index, protein_neighbors
+from .neighbors import aggregate_distances, protein_index, protein_neighbors
 from .splits import make_splits
 from .validation import cached, digest, fingerprint, require, source_manifest, stamp_cache, versions, write_json
 
@@ -61,7 +61,7 @@ def analyze(config_path, data_root, output):
                 require((positions >= 0).all(), "Query ID missing from normalized inputs")
                 binding = fingerprint(dict(reference=bindings["train"], queries=bindings[source],
                     metadata=meta[COLUMNS].to_dict("list"), ks=config.get('rejection_ks', [config['rejection_k']]), batch=config["query_batch_size"],
-                    code=sources["neighbors.py"], pipeline=sources["pipeline.py"], faiss=environment["faiss-cpu"]))
+                    aggregation=config["distance_aggregation"], code=sources["neighbors.py"], pipeline=sources["pipeline.py"], faiss=environment["faiss-cpu"]))
                 path = output / f"artifacts/scores/{model}/knn_{role}.csv.gz"
                 if not cached(path, binding):
                     print(f"Exact protein kNN: {model}, {role}, n={len(meta):,}", flush=True)
@@ -69,13 +69,13 @@ def analyze(config_path, data_root, output):
                                                                   max(config.get('rejection_ks', [config['rejection_k']])), config["query_batch_size"])
                     frame = meta[COLUMNS].copy()
                     for k in config.get('rejection_ks', [config['rejection_k']]):
-                        frame[f'score_k{k}'] = distances[:, k-1]
+                        frame[f'score_k{k}'] = aggregate_distances(distances, k, config["distance_aggregation"])
                     for rank in range(max(config.get('rejection_ks', [config['rejection_k']]))):
                         frame[f"neighbor_{rank+1}"] = metadata["train"].sequence_id.to_numpy()[indices[:, rank]]
                     frame.to_csv(path, index=False)
                     stamp_cache(path, binding)
                     write_json(path.with_suffix(".validation.json"), dict(max_distance_error=error, sampled_queries=3))
-                frame = pd.read_csv(path)
+                frame = pd.read_csv(path, float_precision="round_trip" if config["distance_aggregation"] == "mean" else None)
                 pd.testing.assert_frame_equal(frame[COLUMNS], meta[COLUMNS].reset_index(drop=True))
                 score_tables[model][role] = rejection.primary_scores(frame, config["rejection_k"])
                 distance_checks.append(dict(model=model, role=role, **json.loads(path.with_suffix(".validation.json").read_text())))

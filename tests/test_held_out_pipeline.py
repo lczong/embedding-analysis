@@ -46,6 +46,21 @@ def raw_fixture(root):
 
 
 class PipelineTests(unittest.TestCase):
+    def test_mean_invalidates_kth_cache(self):
+        with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
+            root = Path(directory)
+            data, output = root / "data", root / "output"
+            config = raw_fixture(data)
+            config.pop("distance_aggregation")
+            analyze(config, data, output)
+            path = output / "artifacts/scores/direct_nca/knn_held_out.csv.gz"
+            kth = pd.read_csv(path)
+            analyze(dict(config, distance_aggregation="mean"), data, output)
+            mean = pd.read_csv(path)
+            np.testing.assert_array_equal(mean.score_k1.to_numpy(np.float32), kth.score_k1.to_numpy(np.float32))
+            self.assertTrue((mean.score_k10 < kth.score_k10).all())
+            Results(output, "statistics").path("tables/nie_summary.csv")
+
     def test_complete_workflow_and_primary_k_cache_reuse(self):
         from embedding_analysis.experiments.held_out.absolute_plot import plot_absolute
         from embedding_analysis.experiments.held_out.arrow_plot import plot_arrows

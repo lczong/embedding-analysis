@@ -90,7 +90,8 @@ def plot_absolute(output, style_path, *, destination=None):
         fig.legend(handles=handles,loc='upper center',bbox_to_anchor=(.5,.947),ncol=2,frameon=False)
         fig.text(.5,.025,note,ha='center',fontsize=9,color='#555555')
         fig.text(.5,.009,'Same family order throughout; full training reference; lines connect the two model values.',ha='center',fontsize=9,color='#555555')
-        exports.append(save_figure(fig, destination, f'figures/{relative}', style['dpi']))
+        exports.append(save_figure(fig, destination, f'figures/{relative}', style['dpi'],
+                                   formats=('pdf', 'svg') if config.get('distance_aggregation') == 'mean' else ()))
     for metric, name, right_note in [
             ('rejection','paired_absolute_values.png',f"Rejection: k={config['rejection_k']}, {config['calibration_target']:.0%} calibration."),
             ('nie','paired_absolute_values_nie.png',f"NIE: k={config['rejection_k']}, 0 = median known calibration protein, 1 = farther than all of them.")]:
