@@ -11,7 +11,7 @@ import scipy
 
 from embedding_analysis.experiments.centroid.metrics import NAE, family_scores
 from embedding_analysis.experiments.held_out.bootstrap import family_draws, sign_counts, summarize_family
-from embedding_analysis.experiments.held_out.centroid_nae import score_queries
+from embedding_analysis.experiments.held_out.centroid_nae import centroids, score_queries
 from embedding_analysis.experiments.held_out.data import read_metadata
 from embedding_analysis.experiments.held_out.neighbors import centroid_neighbors
 
@@ -74,6 +74,20 @@ def load(system, fig, model, folder):
             frame.columns = KS
             return frame
 
+    # Rebuild float64 means from the row-normalized, ID-sorted train cache.
+    artifacts = SOURCE / 'outputs' / system / 'held-out/artifacts'
+    train = np.load(source(artifacts / 'cache' / model / 'train.npy'), mmap_mode='r')
+    meta = next((SOURCE / 'data' / system / 'metadata').glob('*train.metadata.tsv'))
+    training = read_metadata(source(meta), ['sequence_id', system+'_class', system+'_family'])
+    rebuilt, names = centroids(train, training)
+    np.testing.assert_array_equal(names.cazy_family, labels.iloc[:, 0])
+    np.testing.assert_array_equal(names.cazy_class, labels.iloc[:, 1])
+    if fig == 6:
+        check(rebuilt, centers)
+    else:
+        check(score(centers), score(rebuilt))
+        check(score(unit(centers)), score(unit(rebuilt)))
+    centers = rebuilt
     raw = score(centers)
     pd.testing.assert_index_equal(raw.index, expected.index)
     check(raw, expected[KS])
