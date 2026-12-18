@@ -7,6 +7,8 @@
 
 Workflow 完成后可用 `.venv/bin/python paper/report.py render --system cazy --model esm1b` 生成四页 PDF 拼图（训练空间、Boundary、Multilabel、指标对比），支持其他 base model 和 Peptidase，详见 [PDF 汇总入口](paper/README.md#按-base-model-汇总四页-pdf)。
 
+原生行 L2 Test 1-NN、Boundary Silhouette、Multilabel BAS 与单类 test 对照的独立生产和交接见 [Fig. 2–5 生产手册](docs/UNIT_L2_FIG2_5.md)。
+
 论文图使用独立的 [paper 入口](paper/README.md)，已覆盖 Figure 2–5 的实验子图、performance、centroid 和 NAE 图。读取已有坐标与指标，按配置导出 PNG/PDF/SVG（NAE 为 PNG/SVG），有图例的子图单独导出 legend。手动示意图与生成子图可进一步拼成整页 PDF。
 
 测试集 performance 图使用独立的 [performance workflow](workflows/README.md#performance测试集性能图)：`bash workflows/performance.sh configs/cazy.json all`（或 `configs/peptidase.json`）。读取随仓库保存的报告，每个系统生成八张 PNG 主图，legend 保留在图内，支持按图名选择；无需 embedding、PCA 或 GPU，不重新计算预测指标。

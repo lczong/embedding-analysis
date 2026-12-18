@@ -1,0 +1,7 @@
+{
+  "panels": {"2": "f", "3": "hi", "4": "ekl", "5": "ek"},
+  "plot": {
+    "boundary": {"silhouette_ylim": [-0.8, 1.0]},
+    "multilabel": {"ba_summary_ylim": [-24, 3.5], "ba_zero_line": true}
+  }
+}

@@ -104,6 +104,8 @@ def draw_summary(valid,routes,combos,cfg,stem,*,ax=None,return_artists=False):
             if j<len(combos)-1:ax.axvline(j+.5,color='.6',ls='--',lw=.8,alpha=.6,zorder=0)
         ax.set_xticks(range(len(combos)),combos)
         ax.set_ylabel('Barycentric Alignment Score (BAS)')
+        if options.get("ba_zero_line", False):
+            ax.axhline(0, color="#888888", lw=.8, linestyle="--", zorder=0)
         limits=options.get('ba_summary_ylim',[-7,1]);ax.set_ylim(*limits);ax.margins(x=.03)
         if not combos:ax.text(.5,.5,'No eligible two-class combinations',ha='center',transform=ax.transAxes)
         if return_artists:return fig,ax,handles
