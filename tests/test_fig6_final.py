@@ -15,7 +15,7 @@ from embedding_analysis.experiments.fig6_final.inputs import (
     MAIN, SUPP, bridge, check_gate, check_rejection, percent_curve, point_hash,
 )
 from embedding_analysis.experiments.fig6_final.layout import label_points
-from embedding_analysis.experiments.fig6_final.local import bounds, colors
+from embedding_analysis.experiments.fig6_final.local import bounds, colors, contours
 from embedding_analysis.experiments.fig6_final.plots import endpoints
 
 
@@ -69,6 +69,14 @@ class ArtworkTests(unittest.TestCase):
         for frame in [left, right]:
             xy = (frame.to_numpy()-limits[:, 0])/dx
             self.assertTrue((xy > .075).all() and (xy < .96).all())
+
+    def test_sparse_contour_expands_without_clipping(self):
+        xy = np.random.default_rng(11).normal(size=(11, 2))
+        curves = contours(xy)
+        self.assertTrue(curves)
+        for curve in curves:
+            np.testing.assert_allclose(curve[0], curve[-1])
+        self.assertEqual(contours(xy[:4]), [])
 
     def test_both_ends_in_bounds(self):
         a, b = np.array([-.5, 1.5]), np.array([-.3, .95])

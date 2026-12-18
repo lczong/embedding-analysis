@@ -1,6 +1,7 @@
 """Build a new Fig. 6/S6 review tree. Release only after visual inspection."""
 import argparse
 import datetime
+import importlib.metadata
 import os
 import platform
 import re
@@ -146,6 +147,7 @@ def build(outputs, since):
                   max_error_pp=float(inputs.metrics.error_pp.max()), mismatch=int(inputs.metrics.mismatch.sum()),
                   checked_proteins=int(inputs.metrics.proteins.sum()), k=10, M=10,
                   protein_nae="T006 original files, k=50", local="B-Royal-Violet")
+    report["environment"].update({n: importlib.metadata.version(n) for n in ("contourpy", "pypdf")})
     report["sources_sha256"] = {str(p.relative_to(ROOT)): digest(p) for p in
                                 [*sorted(Path(__file__).parent.glob("*.py")), ROOT/"tests/test_fig6_final.py"]}
     report["unit_tests"] = regression()
